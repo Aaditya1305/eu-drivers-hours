@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "eu-drivers-hours"
+version = "0.1.0"
+description = "EU drivers' hours rule engine: Regulation (EC) No 561/2006 checks with Annex III severity (MSI/VSI/SI/MI) and remaining driving time"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Xeltic69 and contributors" }]
+keywords = ["tachograph", "drivers hours", "561/2006", "road transport", "compliance", "eu"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+eu-drivers-hours = "eu_drivers_hours.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Xeltic69/eu-drivers-hours"
+Issues = "https://github.com/Xeltic69/eu-drivers-hours/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/eu_drivers_hours"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

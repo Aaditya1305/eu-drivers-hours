@@ -1,0 +1,754 @@
+"""Rule engine for Regulation (EC) No 561/2006 (as amended by Regulation (EU) 2020/1054).
+
+Article references are to the consolidated text CELEX 02006R0561-20241231.
+Interpretation of "each period of 24 hours" (Art. 8(2)) follows Commission
+Guidance Note 7 (20 July 2021). All other interpretation choices are listed in the
+README under "Assumptions".
+"""
+
+from __future__ import annotations
+
+import bisect
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+from .model import Activity, Kind, Timeline, normalise
+from .severity import classify
+
+HOUR = 3600
+MIN = 60
+DAY = 24 * HOUR
+
+DAILY_DRIVING = 9 * HOUR  # Art. 6(1)
+DAILY_DRIVING_EXT = 10 * HOUR  # Art. 6(1) 2nd subpara
+EXTENSIONS_PER_WEEK = 2  # Art. 6(1)
+WEEKLY_DRIVING = 56 * HOUR  # Art. 6(2)
+FORTNIGHT_DRIVING = 90 * HOUR  # Art. 6(3)
+DRIVING_PERIOD = 4 * HOUR + 30 * MIN  # Art. 7
+BREAK_FULL = 45 * MIN  # Art. 7
+BREAK_SPLIT_1 = 15 * MIN  # Art. 7 2nd subpara
+BREAK_SPLIT_2 = 30 * MIN  # Art. 7 2nd subpara
+DAILY_REST = 11 * HOUR  # Art. 4(g)
+DAILY_REST_REDUCED = 9 * HOUR  # Art. 4(g)
+SPLIT_FIRST = 3 * HOUR  # Art. 4(g)
+MAX_REDUCED_DAILY = 3  # Art. 8(4)
+WEEKLY_REST = 45 * HOUR  # Art. 4(h)
+WEEKLY_REST_REDUCED = 24 * HOUR  # Art. 4(h), 8(6)
+WEEKLY_INTERVAL = 6 * DAY  # Art. 8(6) 2nd subpara
+
+
+@dataclass(frozen=True)
+class Options:
+    """Analysis options."""
+
+    international_goods: bool = False
+    """Allow two consecutive reduced weekly rests (Art. 8(6) 3rd subpara)."""
+    gap_policy: str = "rest"
+    """How gaps between activities are handled: 'rest' or 'error'."""
+
+
+@dataclass
+class Infringement:
+    rule: str
+    article: str
+    start: datetime
+    end: datetime
+    measured_hours: float | None
+    limit_hours: float | None
+    annex_iii: str | None
+    severity: str | None
+    description: str
+    ongoing: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        d["start"] = _iso(self.start)
+        d["end"] = _iso(self.end)
+        return d
+
+
+@dataclass
+class DailyPeriod:
+    """A daily working period and the daily rest that closed it (Guidance Note 7)."""
+
+    start: datetime
+    end: datetime
+    driving_hours: float
+    rest_start: datetime | None
+    rest_end: datetime | None
+    rest_hours: float
+    """Rest counted within the 24-hour reference period."""
+    rest_type: str
+    """'regular', 'split', 'reduced', 'insufficient' (no qualifying rest) or 'open'."""
+    weekly_rest: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        for k in ("start", "end", "rest_start", "rest_end"):
+            d[k] = _iso(d[k])
+        return d
+
+
+@dataclass
+class WeeklyRest:
+    start: datetime
+    end: datetime
+    hours: float
+    type: str
+    """'regular', 'reduced', 'insufficient' or 'unknown' (cut off by the data range)."""
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        d["start"] = _iso(self.start)
+        d["end"] = _iso(self.end)
+        return d
+
+
+@dataclass
+class Compensation:
+    reduced_rest_start: datetime
+    deficit_hours: float
+    deadline: datetime
+    status: str
+    """'compensated', 'pending' or 'missing'."""
+    compensated_by: datetime | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        for k in ("reduced_rest_start", "deadline", "compensated_by"):
+            d[k] = _iso(d[k])
+        return d
+
+
+@dataclass
+class Remaining:
+    """What the driver may still do as of ``as_of`` (see :func:`remaining`)."""
+
+    as_of: datetime
+    driving_left_hours: float
+    """Minimum of the daily, weekly and two-week allowances."""
+    daily_driving_hours: float
+    daily_limit_hours: float
+    daily_left_hours: float
+    extensions_left_this_week: int
+    weekly_driving_hours: float
+    weekly_left_hours: float
+    fortnight_driving_hours: float
+    fortnight_left_hours: float
+    driving_until_break_hours: float
+    break_needed_minutes: int
+    reduced_daily_rests_left: int
+    daily_rest_latest_start: datetime | None
+    weekly_rest_latest_start: datetime | None
+    pending_compensations: list[Compensation] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        d = asdict(self)
+        for k in ("as_of", "daily_rest_latest_start", "weekly_rest_latest_start"):
+            d[k] = _iso(d[k])
+        d["pending_compensations"] = [c.to_dict() for c in self.pending_compensations]
+        return d
+
+
+@dataclass
+class Report:
+    timeline: Timeline
+    infringements: list[Infringement]
+    daily_periods: list[DailyPeriod]
+    weekly_rests: list[WeeklyRest]
+    weekly_driving_hours: dict[str, float]
+    compensations: list[Compensation]
+    warnings: list[str]
+    # state at the end of the data, used by remaining()
+    _open_start: datetime | None = None
+    _reductions: int = 0
+    _ext_used: dict[datetime, int] = field(default_factory=dict)
+    _break_acc: int = 0
+    _break_first_part: bool = False
+    _last_weekly_end: datetime | None = None
+    _open_ext_consumed: bool = False
+    _drive_start: datetime | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "period": {"start": _iso(self.timeline.start), "end": _iso(self.timeline.end)},
+            "infringements": [i.to_dict() for i in self.infringements],
+            "daily_periods": [p.to_dict() for p in self.daily_periods],
+            "weekly_rests": [w.to_dict() for w in self.weekly_rests],
+            "weekly_driving_hours": self.weekly_driving_hours,
+            "compensations": [c.to_dict() for c in self.compensations],
+            "warnings": self.warnings,
+        }
+
+
+def _iso(dt: Any) -> Any:
+    if isinstance(dt, datetime):
+        return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return dt
+
+
+def _h(seconds: float) -> float:
+    return round(seconds / HOUR, 4)
+
+
+def week_start(t: datetime) -> datetime:
+    """Monday 00:00 UTC of the week containing ``t`` (Art. 4(i))."""
+    d = t.astimezone(timezone.utc)
+    monday = d - timedelta(days=d.weekday())
+    return monday.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+class _DrivingIndex:
+    """Prefix sums of driving time for fast interval queries."""
+
+    def __init__(self, acts: list[Activity]) -> None:
+        self.acts = acts
+        self.starts = [a.start for a in acts]
+        self.prefix = [0]
+        for a in acts:
+            self.prefix.append(self.prefix[-1] + (a.seconds if a.kind == Kind.DRIVING else 0))
+
+    def before(self, t: datetime) -> int:
+        i = bisect.bisect_right(self.starts, t) - 1
+        if i < 0:
+            return 0
+        a = self.acts[i]
+        part = 0
+        if a.kind == Kind.DRIVING:
+            part = int((min(t, a.end) - a.start).total_seconds())
+        return self.prefix[i] + part
+
+    def between(self, a: datetime, b: datetime) -> int:
+        return max(0, self.before(b) - self.before(a))
+
+    def first_driving(self, a: datetime, b: datetime) -> datetime | None:
+        i = max(0, bisect.bisect_right(self.starts, a) - 1)
+        while i < len(self.acts) and self.acts[i].start < b:
+            act = self.acts[i]
+            if act.kind == Kind.DRIVING and act.end > a:
+                return max(act.start, a)
+            i += 1
+        return None
+
+
+def _infr(
+    rule: str,
+    article: str,
+    group: str,
+    start: datetime,
+    end: datetime,
+    measured: float | None,
+    limit: float | None,
+    description: str,
+    ongoing: bool = False,
+    severity_value: float | None = None,
+) -> Infringement:
+    value = severity_value if severity_value is not None else (measured or 0.0)
+    code, sev = classify(group, value) if group else (None, None)
+    return Infringement(rule, article, start, end, measured, limit, code, sev, description, ongoing)
+
+
+def analyze(activities: Iterable[Activity] | Timeline, options: Options | None = None) -> Report:
+    """Check a driver's activity timeline against Regulation (EC) No 561/2006."""
+    opts = options or Options()
+    tl = activities if isinstance(activities, Timeline) else normalise(activities, opts.gap_policy)
+    acts = tl.activities
+    idx = _DrivingIndex(acts)
+    data_start, data_end = tl.start, tl.end
+    blocks = [a for a in acts if a.kind == Kind.REST]
+    lead = acts[0] if acts[0].kind == Kind.REST else None
+    trail = acts[-1] if acts[-1].kind == Kind.REST else None
+
+    def is_weekly(b: Activity) -> bool:
+        return b.weekly or b.seconds >= WEEKLY_REST_REDUCED
+
+    report = Report(tl, [], [], [], {}, [], list(tl.warnings))
+    infr = report.infringements
+
+    # ---- daily rest (Art. 8(2), 8(4)) per Guidance Note 7 -----------------------------
+    t0 = lead.end if lead else data_start
+    drive_start = t0
+    reductions = 0
+    j = 0
+    while t0 < data_end:
+        w_end = t0 + timedelta(seconds=DAY)
+        while j < len(blocks) and blocks[j].end <= t0:
+            j += 1
+        cands: list[tuple[Activity, datetime, int]] = []
+        k = j
+        while k < len(blocks) and blocks[k].start < w_end:
+            b = blocks[k]
+            s = max(b.start, t0)
+            cands.append((b, s, int((min(b.end, w_end) - s).total_seconds())))
+            k += 1
+
+        def split_before(s: datetime, cands: list[tuple[Activity, datetime, int]] = cands) -> bool:
+            return any(
+                c.end <= s and int((c.end - cs).total_seconds()) >= SPLIT_FIRST
+                for c, cs, _ in cands
+            )
+
+        qual = next((c for c in cands if c[2] >= DAILY_REST_REDUCED), None)
+        if qual is not None:
+            b, s, portion = qual
+            b_start, b_end, next_t0, rest_b = s, b.end, b.end, b
+            if portion >= DAILY_REST:
+                rest_type = "regular"
+            elif split_before(s):
+                rest_type = "split"
+            else:
+                rest_type = "reduced"
+                if reductions >= MAX_REDUCED_DAILY:
+                    infr.append(
+                        _infr(
+                            "daily_rest",
+                            "Art. 8(2), 8(4)",
+                            "daily_rest_11",
+                            s,
+                            min(b.end, w_end),
+                            _h(portion),
+                            11.0,
+                            "Reduced daily rest taken although three reduced daily rests were "
+                            "already taken since the last weekly rest",
+                        )
+                    )
+                reductions += 1
+        elif w_end <= data_end:
+            # No qualifying rest within the 24-hour period -> infringement (GN7).
+            best = max(cands, key=lambda c: c[2], default=None)
+            portion = best[2] if best else 0
+            rest_type = "insufficient"
+            if best is not None and split_before(best[1]):
+                group, limit, desc = (
+                    "daily_rest_split",
+                    9.0,
+                    "Insufficient split daily rest (3h + 9h)",
+                )
+            elif reductions < MAX_REDUCED_DAILY:
+                group, limit, desc = "daily_rest_9", 9.0, "Insufficient daily rest (less than 9h)"
+                reductions += 1
+            else:
+                group, limit, desc = (
+                    "daily_rest_11",
+                    11.0,
+                    "Insufficient daily rest (less than 11h; no reduction left)",
+                )
+                reductions += 1
+            infr.append(
+                _infr("daily_rest", "Art. 8(2)", group, t0, w_end, _h(portion), limit, desc)
+            )
+            # GN7: the next 24h period starts at the end of the 24h period, unless that
+            # instant falls within a rest which reaches 9h in total (then: at its end).
+            cont = next((c for c, _, _ in cands if c.start < w_end < c.end), None)
+            if cont is not None and cont.seconds >= DAILY_REST_REDUCED:
+                next_t0 = cont.end
+                b_start, b_end, rest_b = max(cont.start, t0), cont.end, cont
+            elif best is not None:
+                # Assumption: the longest rest in the period separates the driving days.
+                next_t0 = w_end
+                b_start, b_end, rest_b = best[1], best[0].end, best[0]
+            else:
+                next_t0 = w_end
+                b_start, b_end, rest_b = w_end, w_end, None
+        else:
+            break
+        weekly_flag = rest_b is not None and is_weekly(rest_b)
+        day_end = max(drive_start, b_start)
+        report.daily_periods.append(
+            DailyPeriod(
+                drive_start,
+                day_end,
+                _h(idx.between(drive_start, day_end)),
+                rest_b.start if rest_b else None,
+                rest_b.end if rest_b else None,
+                _h(portion),
+                rest_type,
+                weekly_flag,
+            )
+        )
+        if weekly_flag:
+            reductions = 0
+        drive_start = max(drive_start, b_end)
+        t0 = next_t0
+    open_start = t0 if t0 < data_end else None
+    if open_start is not None:
+        drive_start = min(drive_start, data_end)
+        report.daily_periods.append(
+            DailyPeriod(
+                drive_start,
+                data_end,
+                _h(idx.between(drive_start, data_end)),
+                None,
+                None,
+                0.0,
+                "open",
+            )
+        )
+    report._open_start = open_start
+    report._drive_start = drive_start if open_start is not None else None
+    report._reductions = reductions
+
+    # ---- daily driving (Art. 6(1)) ------------------------------------------------------
+    ext_used: dict[datetime, int] = {}
+    for p in report.daily_periods:
+        driving = idx.between(p.start, p.end)
+        first = idx.first_driving(p.start, p.end)
+        if driving <= DAILY_DRIVING or first is None:
+            continue
+        wk = week_start(first)
+        ongoing = p.rest_type == "open"
+        if ext_used.get(wk, 0) < EXTENSIONS_PER_WEEK:
+            ext_used[wk] = ext_used.get(wk, 0) + 1
+            report._open_ext_consumed = ongoing
+            if driving > DAILY_DRIVING_EXT:
+                infr.append(
+                    _infr(
+                        "daily_driving",
+                        "Art. 6(1)",
+                        "daily_driving_10",
+                        p.start,
+                        p.end,
+                        _h(driving),
+                        10.0,
+                        "Extended daily driving time of 10h exceeded",
+                        ongoing,
+                    )
+                )
+        else:
+            infr.append(
+                _infr(
+                    "daily_driving",
+                    "Art. 6(1)",
+                    "daily_driving_9",
+                    p.start,
+                    p.end,
+                    _h(driving),
+                    9.0,
+                    "Daily driving time of 9h exceeded (both extensions of the week already used)",
+                    ongoing,
+                )
+            )
+    report._ext_used = ext_used
+
+    # ---- weekly and two-week driving (Art. 6(2), 6(3)) --------------------------------
+    weeks: dict[datetime, int] = {}
+    wk = week_start(data_start)
+    while wk < data_end:
+        nxt = wk + timedelta(days=7)
+        weeks[wk] = idx.between(max(wk, data_start), min(nxt, data_end))
+        wk = nxt
+    report.weekly_driving_hours = {_iso(k): _h(v) for k, v in weeks.items()}
+    wlist = sorted(weeks)
+    for i, wk in enumerate(wlist):
+        nxt = wk + timedelta(days=7)
+        if weeks[wk] > WEEKLY_DRIVING:
+            infr.append(
+                _infr(
+                    "weekly_driving",
+                    "Art. 6(2)",
+                    "weekly_driving",
+                    wk,
+                    nxt,
+                    _h(weeks[wk]),
+                    56.0,
+                    "Weekly driving time of 56h exceeded",
+                    nxt > data_end,
+                )
+            )
+        if i + 1 < len(wlist):
+            total = weeks[wk] + weeks[wlist[i + 1]]
+            end2 = nxt + timedelta(days=7)
+            if total > FORTNIGHT_DRIVING:
+                infr.append(
+                    _infr(
+                        "fortnightly_driving",
+                        "Art. 6(3)",
+                        "fortnightly_driving",
+                        wk,
+                        end2,
+                        _h(total),
+                        90.0,
+                        "Driving time of 90h in two consecutive weeks exceeded",
+                        end2 > data_end,
+                    )
+                )
+
+    # ---- breaks (Art. 7) -----------------------------------------------------------------
+    acc = 0
+    first_part = False
+    period_start: datetime | None = None
+    last_drive_end: datetime | None = None
+    for a in acts:
+        if a.kind == Kind.DRIVING:
+            if acc == 0:
+                period_start = a.start
+            acc += a.seconds
+            last_drive_end = a.end
+        elif a.kind == Kind.REST:
+            length = a.seconds
+            if length >= BREAK_FULL or (first_part and length >= BREAK_SPLIT_2):
+                if acc > DRIVING_PERIOD and period_start and last_drive_end:
+                    infr.append(
+                        _infr(
+                            "break",
+                            "Art. 7",
+                            "break",
+                            period_start,
+                            last_drive_end,
+                            _h(acc),
+                            4.5,
+                            "Driving period of 4h30 exceeded before a qualifying break",
+                        )
+                    )
+                acc, first_part = 0, False
+            elif length >= BREAK_SPLIT_1 and acc > 0:
+                first_part = True
+    if acc > DRIVING_PERIOD and period_start and last_drive_end:
+        infr.append(
+            _infr(
+                "break",
+                "Art. 7",
+                "break",
+                period_start,
+                last_drive_end,
+                _h(acc),
+                4.5,
+                "Driving period of 4h30 exceeded (no qualifying break yet)",
+                ongoing=True,
+            )
+        )
+    report._break_acc, report._break_first_part = acc, first_part
+
+    # ---- weekly rest (Art. 8(6), 8(6b), 8(7)) --------------------------------------------
+    prev_end: datetime | None = None
+    prev_type = "unknown"
+    consecutive_reduced = 0
+    pending_double: tuple[int, list[datetime]] | None = None
+    obligations: list[tuple[Activity, int]] = []
+    weekly_blocks = [b for b in blocks if is_weekly(b)]
+    for b in weekly_blocks:
+        hours = _h(b.seconds)
+        if b is lead:
+            report.weekly_rests.append(
+                WeeklyRest(
+                    b.start, b.end, hours, "regular" if b.seconds >= WEEKLY_REST else "unknown"
+                )
+            )
+            prev_end = b.end
+            prev_type = "regular" if b.seconds >= WEEKLY_REST else "unknown"
+            continue
+        if prev_end is not None and b.start > prev_end + timedelta(seconds=WEEKLY_INTERVAL):
+            deadline = prev_end + timedelta(seconds=WEEKLY_INTERVAL)
+            excess = (b.start - deadline).total_seconds()
+            infr.append(
+                _infr(
+                    "weekly_rest_interval",
+                    "Art. 8(6)",
+                    "weekly_rest_interval",
+                    deadline,
+                    b.start,
+                    _h(excess),
+                    0.0,
+                    "Weekly rest started after the end of six 24-hour periods "
+                    "(measured: hours exceeded)",
+                )
+            )
+        if b is trail and b.seconds < WEEKLY_REST:
+            report.weekly_rests.append(WeeklyRest(b.start, b.end, hours, "unknown"))
+            prev_end = b.end
+            break
+        if pending_double is not None:
+            needed, starts = pending_double
+            if b.seconds - WEEKLY_REST < needed:
+                infr.append(
+                    _infr(
+                        "consecutive_reduced_compensation",
+                        "Art. 8(6b) 2nd subpara",
+                        "consecutive_reduced_compensation",
+                        b.start,
+                        b.end,
+                        _h(max(0, b.seconds - WEEKLY_REST)),
+                        _h(needed),
+                        "Weekly rest after two consecutive reduced weekly rests not preceded "
+                        "by their compensation (measured: compensation attached, hours)",
+                    )
+                )
+            for st in starts:
+                report.compensations.append(
+                    Compensation(
+                        st,
+                        0.0,
+                        b.start,
+                        "compensated" if b.seconds - WEEKLY_REST >= needed else "missing",
+                        b.start,
+                    )
+                )
+            pending_double = None
+        if b.seconds >= WEEKLY_REST:
+            wtype = "regular"
+            consecutive_reduced = 0
+        else:
+            allowed = prev_type != "reduced" or (
+                opts.international_goods and consecutive_reduced == 1
+            )
+            if not allowed:
+                wtype = "insufficient"
+                infr.append(
+                    _infr(
+                        "weekly_rest",
+                        "Art. 8(6)",
+                        "weekly_rest_45",
+                        b.start,
+                        b.end,
+                        hours,
+                        45.0,
+                        "Weekly rest of less than 45h where a reduced weekly rest is not allowed",
+                    )
+                )
+            else:
+                wtype = "reduced"
+                if b.seconds < WEEKLY_REST_REDUCED:
+                    infr.append(
+                        _infr(
+                            "weekly_rest",
+                            "Art. 8(6)",
+                            "weekly_rest_24",
+                            b.start,
+                            b.end,
+                            hours,
+                            24.0,
+                            "Reduced weekly rest of less than 24h",
+                        )
+                    )
+                deficit = WEEKLY_REST - b.seconds
+                if consecutive_reduced == 1 and opts.international_goods:
+                    prev_ob = obligations.pop() if obligations else None
+                    prev_def = prev_ob[1] if prev_ob else 0
+                    starts = [prev_ob[0].start] if prev_ob else []
+                    pending_double = (prev_def + deficit, [*starts, b.start])
+                else:
+                    obligations.append((b, deficit))
+            consecutive_reduced += 1
+        report.weekly_rests.append(WeeklyRest(b.start, b.end, hours, wtype))
+        prev_end = b.end
+        prev_type = "reduced" if wtype in ("reduced", "insufficient") else wtype
+    report._last_weekly_end = prev_end
+
+    # Compensation of single reduced weekly rests: en bloc, attached to a rest of at least
+    # 9h, before the end of the third week following the week in question.
+    used: set[int] = set()
+    for b, deficit in obligations:
+        deadline = week_start(b.end - timedelta(seconds=1)) + timedelta(weeks=4)
+        found = None
+        for i, c in enumerate(blocks):
+            if i in used or c is b or c.start < b.end or c.end > deadline:
+                continue
+            credit = c.seconds - (WEEKLY_REST if is_weekly(c) else DAILY_REST)
+            if is_weekly(c) and c.seconds < WEEKLY_REST:
+                credit = 0
+            if credit >= deficit:
+                found = (i, c)
+                break
+        if found:
+            used.add(found[0])
+            report.compensations.append(
+                Compensation(b.start, _h(deficit), deadline, "compensated", found[1].start)
+            )
+        elif data_end >= deadline:
+            report.compensations.append(Compensation(b.start, _h(deficit), deadline, "missing"))
+            infr.append(
+                Infringement(
+                    "weekly_rest_compensation",
+                    "Art. 8(6b), 8(7)",
+                    b.start,
+                    deadline,
+                    _h(deficit),
+                    None,
+                    None,
+                    None,
+                    "Reduced weekly rest not compensated en bloc before the end of the third "
+                    "following week (not categorised in Annex III; measured: deficit hours)",
+                )
+            )
+        else:
+            report.compensations.append(Compensation(b.start, _h(deficit), deadline, "pending"))
+
+    infr.sort(key=lambda x: (x.start, x.rule))
+    return report
+
+
+def remaining(
+    activities: Iterable[Activity] | Timeline,
+    now: datetime | None = None,
+    options: Options | None = None,
+) -> Remaining:
+    """Driving time left and next obligations as of ``now`` (default: end of data).
+
+    If ``now`` is after the last activity, the time in between is treated as rest.
+    Activities after ``now`` are ignored.
+    """
+    opts = options or Options()
+    tl = activities if isinstance(activities, Timeline) else normalise(activities, opts.gap_policy)
+    acts = list(tl.activities)
+    if now is not None:
+        now = now.astimezone(timezone.utc)
+        if now > tl.end:
+            acts.append(Activity(tl.end, now, Kind.REST))
+        elif now < tl.end:
+            acts = [
+                Activity(a.start, min(a.end, now), a.kind, a.weekly) for a in acts if a.start < now
+            ]
+    tl2 = normalise(acts, "rest")
+    rep = analyze(tl2, opts)
+    as_of = tl2.end
+    idx = _DrivingIndex(tl2.activities)
+
+    open_start = rep._open_start
+    drive_start = rep._drive_start
+    day_driving = idx.between(drive_start, as_of) if drive_start else 0
+    first = idx.first_driving(drive_start, as_of) if drive_start else None
+    wk = week_start(first or as_of)
+    # extensions left after counting the current day if it already exceeds 9h
+    ext_left = max(0, EXTENSIONS_PER_WEEK - rep._ext_used.get(wk, 0))
+    can_extend = rep._open_ext_consumed or ext_left > 0
+    daily_limit = DAILY_DRIVING_EXT if can_extend else DAILY_DRIVING
+    daily_left = max(0, daily_limit - day_driving)
+
+    this_week = week_start(as_of)
+    prev_week = this_week - timedelta(days=7)
+    week_driving = idx.between(max(this_week, tl2.start), as_of)
+    prev_driving = idx.between(max(prev_week, tl2.start), max(this_week, tl2.start))
+    weekly_left = max(0, WEEKLY_DRIVING - week_driving)
+    fortnight = week_driving + prev_driving
+    fortnight_left = max(0, FORTNIGHT_DRIVING - fortnight)
+
+    until_break = max(0, DRIVING_PERIOD - rep._break_acc)
+    break_needed = BREAK_SPLIT_2 if rep._break_first_part else BREAK_FULL
+    reductions_left = max(0, MAX_REDUCED_DAILY - rep._reductions)
+    rest_needed = DAILY_REST_REDUCED if reductions_left > 0 else DAILY_REST
+    daily_rest_latest = (
+        open_start + timedelta(seconds=DAY - rest_needed) if open_start is not None else None
+    )
+    weekly_latest = (
+        rep._last_weekly_end + timedelta(seconds=WEEKLY_INTERVAL) if rep._last_weekly_end else None
+    )
+    return Remaining(
+        as_of=as_of,
+        driving_left_hours=_h(min(daily_left, weekly_left, fortnight_left)),
+        daily_driving_hours=_h(day_driving),
+        daily_limit_hours=_h(daily_limit),
+        daily_left_hours=_h(daily_left),
+        extensions_left_this_week=ext_left,
+        weekly_driving_hours=_h(week_driving),
+        weekly_left_hours=_h(weekly_left),
+        fortnight_driving_hours=_h(fortnight),
+        fortnight_left_hours=_h(fortnight_left),
+        driving_until_break_hours=_h(until_break),
+        break_needed_minutes=break_needed // MIN,
+        reduced_daily_rests_left=reductions_left,
+        daily_rest_latest_start=daily_rest_latest,
+        weekly_rest_latest_start=weekly_latest,
+        pending_compensations=[c for c in rep.compensations if c.status == "pending"],
+    )
