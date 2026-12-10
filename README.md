@@ -1,6 +1,10 @@
 # eu-drivers-hours
 
 [![CI](https://github.com/Xeltic69/eu-drivers-hours/actions/workflows/ci.yml/badge.svg)](https://github.com/Xeltic69/eu-drivers-hours/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Xeltic69/eu-drivers-hours?sort=semver)](https://github.com/Xeltic69/eu-drivers-hours/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Language](https://img.shields.io/github/languages/top/Xeltic69/eu-drivers-hours)
+[![Last commit](https://img.shields.io/github/last-commit/Xeltic69/eu-drivers-hours)](https://github.com/Xeltic69/eu-drivers-hours/commits/main)
 
 A Python library and CLI that checks a truck or bus driver's activity timeline (driving,
 other work, availability, break/rest) against the EU drivers' hours rules of
