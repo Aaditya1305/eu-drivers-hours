@@ -3,6 +3,19 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow semantic versioning.
 
+## [0.2.1] - 2026-12-10
+
+### Fixed
+- Ferry/train interruptions are merged only when the net rest is at least 11h (a regular daily
+  rest). Art. 9(1) covers only a regular daily rest or a reduced weekly rest, so a reduced (9h)
+  or split daily rest that is interrupted is no longer accepted silently; the flagged activities
+  stay ordinary and the daily rest rules report an infringement. Previously the threshold was 3h.
+  Scenarios s41-s43 updated accordingly.
+- JSON `ferry` and `weekly` flags must be booleans; values such as `"false"`, `"no"`, lists or
+  objects are rejected with a `ValidationError` (CLI exit code 2) instead of being read as true.
+- A `ferry` flag on a rest now produces a warning (it is ignored) like the flag on driving.
+- README: the ferry row is part of the rules table again.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

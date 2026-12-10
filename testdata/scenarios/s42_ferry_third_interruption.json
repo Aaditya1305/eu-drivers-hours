@@ -1,13 +1,13 @@
 {
   "id": "s42_ferry_third_interruption",
-  "title": "A third ferry interruption is not merged",
+  "title": "Third ferry interruption is not merged",
   "legal_basis": [
     "Art. 9(1)",
     "Guidance Note 6",
     "Art. 8(2)",
     "Annex III D4"
   ],
-  "derivation": "Rest 3h + 10 min + 3h + 10 min + 2h merge into one block with 8h net rest; the third 10 min interruption exceeds the maximum of two, so the following 3h40 rest is a separate block. No rest of >= 9h in the 24h period 00:00-24:00: longest 8h, reduction still allowed -> D4 MI (8h), as in s20.",
+  "derivation": "Rest 5h + 10 min + 4h + 10 min + 2h merges into one block with 11h net rest (regular daily rest, Art. 9(1)). The third 10 min interruption exceeds the maximum of two and stays ordinary work, so the following 3h40 rest is a separate block. No infringement.",
   "options": {},
   "now": null,
   "input": {
@@ -35,7 +35,7 @@
       ],
       [
         "rest",
-        "3h"
+        "5h"
       ],
       {
         "type": "work",
@@ -44,7 +44,7 @@
       },
       [
         "rest",
-        "3h"
+        "4h"
       ],
       {
         "type": "work",
@@ -75,14 +75,7 @@
     ]
   },
   "expected": {
-    "infringements": [
-      {
-        "rule": "daily_rest",
-        "annex_iii": "D4",
-        "severity": "MI",
-        "measured_hours": 8.0
-      }
-    ],
+    "infringements": [],
     "warnings": 1
   }
 }

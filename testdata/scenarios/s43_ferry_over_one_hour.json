@@ -6,7 +6,7 @@
     "Guidance Note 6",
     "Art. 8(2)"
   ],
-  "derivation": "Rest 4h + 40 min interruption + 5h merges to 9h net (reduced daily rest, 9h30+ span). The second 40 min interruption would bring the total to 80 min (> 1h), so it is left as ordinary work and the next 5h rest is a separate block. The first block is a reduced daily rest; with all three rests merged the net rest would be 14h (regular). Then 2h driving and a 12h rest; no infringement.",
+  "derivation": "Rest 6h + 40 min interruption + 5h merges to 11h net (regular daily rest). The second 40 min interruption would bring the total to 80 min (> 1h), so it is left as ordinary work and the next 5h rest is a separate block. Then 2h driving and a 12h rest; no infringement.",
   "options": {},
   "now": null,
   "input": {
@@ -34,7 +34,7 @@
       ],
       [
         "rest",
-        "4h"
+        "6h"
       ],
       {
         "type": "work",
@@ -70,7 +70,7 @@
     "daily_periods": [
       {
         "driving_hours": 9.0,
-        "rest_type": "reduced"
+        "rest_type": "regular"
       }
     ]
   }

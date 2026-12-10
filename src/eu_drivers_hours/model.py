@@ -135,6 +135,14 @@ def parse_duration(value: str | int | float) -> timedelta:
     return timedelta(hours=hours, minutes=minutes)
 
 
+def _flag(item: dict[str, Any], name: str) -> bool:
+    """Read an optional boolean flag from a JSON object; non-booleans are rejected."""
+    value = item.get(name, False)
+    if not isinstance(value, bool):
+        raise ValidationError(f"'{name}' must be true or false, got {value!r}")
+    return value
+
+
 def _activity_from_dict(item: Any) -> Activity:
     if not isinstance(item, dict):
         raise ValidationError(
@@ -147,9 +155,7 @@ def _activity_from_dict(item: Any) -> Activity:
         kind = parse_kind(str(item["type"]))
     except KeyError as exc:
         raise ValidationError(f"activity {item!r} is missing field {exc}") from exc
-    return Activity(
-        start, end, kind, bool(item.get("weekly", False)), bool(item.get("ferry", False))
-    )
+    return Activity(start, end, kind, _flag(item, "weekly"), _flag(item, "ferry"))
 
 
 def activities_from_sequence(start: str, sequence: Sequence[Any]) -> list[Activity]:
@@ -162,8 +168,8 @@ def activities_from_sequence(start: str, sequence: Sequence[Any]) -> list[Activi
                 raise ValidationError(f"sequence entry {entry!r} needs 'type' and 'duration'")
             kind = parse_kind(str(entry["type"]))
             dur = parse_duration(entry["duration"])
-            weekly = bool(entry.get("weekly", False))
-            ferry = bool(entry.get("ferry", False))
+            weekly = _flag(entry, "weekly")
+            ferry = _flag(entry, "ferry")
         elif not isinstance(entry, (list, tuple)) or len(entry) < 2:
             raise ValidationError(f"sequence entry {entry!r} must be [type, duration] or an object")
         else:
@@ -269,6 +275,11 @@ def normalise(activities: Iterable[Activity], gap_policy: str = "rest") -> Timel
         if a.ferry and a.kind == Kind.DRIVING:
             warnings.append(
                 f"ferry flag ignored on driving at {a.start.isoformat()} "
+                "(only work and availability can interrupt a rest, Art. 9(1))"
+            )
+        if a.ferry and a.kind == Kind.REST:
+            warnings.append(
+                f"ferry flag ignored on rest at {a.start.isoformat()} "
                 "(only work and availability can interrupt a rest, Art. 9(1))"
             )
         if a.ferry and a.kind not in (Kind.WORK, Kind.AVAILABILITY):

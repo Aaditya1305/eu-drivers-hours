@@ -242,9 +242,11 @@ def merge_ferry_interruptions(acts: list[Activity]) -> tuple[list[Activity], lis
     hour in total. Interruptions are the activities flagged ``ferry`` (work or availability)
     that lie between two rest activities. Following Guidance Note 6 the interruption time is
     not counted as rest: the merged block spans the whole period but its duration
-    (``Activity.seconds``) excludes the interruptions. Interruptions beyond the limits, and
-    merged blocks with less than 3h of rest (shorter than any daily rest part), are left
-    as ordinary activities. Returns the new list and informational warnings.
+    (``Activity.seconds``) excludes the interruptions. Art. 9(1) covers only a regular daily
+    rest or a reduced weekly rest, so a merge is accepted only when the net rest is at least
+    11h (a regular daily rest). Interruptions beyond the limits, and merged blocks with
+    less net rest (a reduced or split daily rest may not be interrupted), are left as
+    ordinary activities. Returns the new list and informational warnings.
     """
     out: list[Activity] = []
     notes: list[str] = []
@@ -270,7 +272,7 @@ def merge_ferry_interruptions(acts: list[Activity]) -> tuple[list[Activity], lis
             total += length
             end, j = acts[k].end, k + 1
         merged = replace(a, end=end, gaps=tuple(gaps), weekly=any(x.weekly for x in acts[i:j]))
-        if gaps and merged.seconds >= SPLIT_FIRST:
+        if gaps and merged.seconds >= DAILY_REST:
             out.append(merged)
             note = (
                 f"ferry/train: rest {a.start.isoformat()} - {end.isoformat()} interrupted "

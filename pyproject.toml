@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "eu-drivers-hours"
-version = "0.2.0"
+version = "0.2.1"
 description = "EU drivers' hours rule engine: Regulation (EC) No 561/2006 checks with Annex III severity (MSI/VSI/SI/MI) and remaining driving time"
 readme = "README.md"
 license = "MIT"

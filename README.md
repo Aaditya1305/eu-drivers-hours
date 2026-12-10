@@ -112,7 +112,6 @@ print(rem.driving_left_hours, rem.driving_until_break_hours, rem.daily_rest_late
 | Weekly rest at the latest after six 24h periods | Art. 8(6) 2nd subpara | D19-D21 |
 | Compensation of a reduced weekly rest en bloc, attached to >= 9h rest, before end of the third following week | Art. 8(6b) 1st subpara, 8(7) | not categorised |
 | Two consecutive reduced weekly rests in international goods transport (`--international`) and their compensation before the next weekly rest | Art. 8(6) 3rd subpara, 8(6b) 2nd subpara | D22 |
-
 | Rest on a ferry or train interrupted at most twice by other activities, at most 1h in total (`ferry` flag) | Art. 9(1), Guidance Note 6 | as for the interrupted rest |
 
 `remaining()` returns: driving left now (minimum of daily / weekly / two-week allowance),
@@ -134,8 +133,12 @@ activities into the surrounding rest block:
   11h of rest plus a 40 min interruption needs an 11h40 block to count as a regular daily rest.
 * A third interruption, or one that would exceed one hour in total, stays an ordinary activity
   and ends the block. Interruptions at the start/end of data or next to driving are not merged.
-* A merged block needs at least 3h of net rest (the shortest daily rest part); otherwise the
-  flagged activities stay ordinary.
+* A merged block needs at least 11h of net rest (a regular daily rest; Art. 9(1) covers only a
+  regular daily rest or a reduced weekly rest). A reduced (9h) or split daily rest may not be
+  interrupted, so below 11h net the flagged activities stay ordinary and the usual daily rest
+  rules report an infringement.
+* `ferry` (like `weekly`) must be a JSON boolean; other values are rejected with exit code 2. A
+  `ferry` flag on rest is ignored with a warning.
 * The engine cannot verify bunk/cabin access. The flag is your declaration that the conditions
   of Art. 9(1) are met, and a warning is added to the report for every merged block. For a regular
   weekly rest the text of Art. 9(1) additionally requires a journey scheduled for 8h or more with a
@@ -207,7 +210,7 @@ values are those of Annex III; national penalty schemes differ.
 
 * **41 hand-derived scenario fixtures** (`testdata/scenarios/`, derivations in
   [testdata/README.md](testdata/README.md)), including GN7 examples 2 and 3, Monday 00:00
-  boundaries and every severity band (plus band-boundary, ferry and input-validation unit tests): 677 tests pass.
+  boundaries and every severity band (plus band-boundary, ferry and input-validation unit tests): 682 tests pass.
 * **Generated multi-week schedules** (`examples/generate_schedule.py`, a planner written
   separately from the engine, shifts crossing Monday 00:00):
   * strict mode, 200 drivers x 8 weeks (1,743 driver-weeks, 90,679 activities): **0

@@ -1,0 +1,75 @@
+{
+  "id": "s41_ferry_reduced_not_interruptible",
+  "title": "A reduced daily rest cannot be interrupted on a ferry (net rest below 11h)",
+  "legal_basis": [
+    "Art. 9(1)",
+    "Guidance Note 6",
+    "Art. 8(2)"
+  ],
+  "derivation": "Rest 4h30 + 1h ferry interruption + 5h30 = 11h span but only 10h net rest. Art. 9(1) covers only a regular daily rest (or a reduced weekly rest), so the block is not merged; the interruption stays ordinary work and no 9h rest or 3h + 9h split exists in the 24h period. The unmerged rest parts (4h30, 5h30) form neither a 9h rest nor a 3h + 9h split, so the daily rest is reported (D9, longest part 5.5h); the following 2h driving then also exceeds 9h in the same period (B6, 11h).",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "work",
+        "30m"
+      ],
+      [
+        "rest",
+        "4h30m"
+      ],
+      {
+        "type": "work",
+        "duration": "1h",
+        "ferry": true
+      },
+      [
+        "rest",
+        "5h30m"
+      ],
+      [
+        "driving",
+        "2h"
+      ],
+      [
+        "rest",
+        "12h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_driving",
+        "annex_iii": "B6",
+        "severity": "SI",
+        "measured_hours": 11.0
+      },
+      {
+        "rule": "daily_rest",
+        "annex_iii": "D9",
+        "severity": "VSI",
+        "measured_hours": 5.5
+      }
+    ],
+    "warnings": 0
+  }
+}
