@@ -337,6 +337,9 @@ def _four_week_condition(
     if not pairs:
         return
     rests = [w for w in report.weekly_rests if w.hours * HOUR >= WEEKLY_REST_REDUCED]
+    # Weekly rests are sorted and disjoint, so their ends are sorted too: bisect finds the
+    # first rest ending after the window start (a full scan per window was quadratic).
+    rest_ends = [w.end for w in rests]
     four = timedelta(weeks=4)
     seen: set[datetime] = set()
     for first_start, second_end in pairs:
@@ -346,7 +349,11 @@ def _four_week_condition(
             w_end = wk + four
             if wk not in seen and wk >= data_start and w_end <= data_end:
                 seen.add(wk)
-                inside = [w for w in rests if w.start < w_end and w.end > wk]
+                inside = []
+                k = bisect.bisect_right(rest_ends, wk)
+                while k < len(rests) and rests[k].start < w_end:
+                    inside.append(rests[k])
+                    k += 1
                 regular = sum(1 for w in inside if w.hours * HOUR >= WEEKLY_REST)
                 if len(inside) < FOUR_WEEKS_RESTS or regular < FOUR_WEEKS_REGULAR:
                     report.infringements.append(
@@ -771,12 +778,19 @@ def analyze(activities: Iterable[Activity] | Timeline, options: Options | None =
 
     # Compensation of single reduced weekly rests: en bloc, attached to a rest of at least
     # 9h, before the end of the third week following the week in question.
+    # Rest blocks are sorted and disjoint, so the search starts at the first block after b
+    # (bisect) and stops at the first block ending after the deadline; scanning every block
+    # for every obligation was quadratic (minutes on long timelines of reduced weekly rests).
     used: set[int] = set()
+    block_starts = [c.start for c in blocks]
     for b, deficit in obligations:
         deadline = week_start(b.end - timedelta(seconds=1)) + timedelta(weeks=4)
         found = None
-        for i, c in enumerate(blocks):
-            if i in used or c is b or c.start < b.end or c.end > deadline:
+        for i in range(bisect.bisect_left(block_starts, b.end), len(blocks)):
+            c = blocks[i]
+            if c.end > deadline:
+                break
+            if i in used or c is b:
                 continue
             credit = c.seconds - (WEEKLY_REST if is_weekly(c) else DAILY_REST)
             if is_weekly(c) and c.seconds < WEEKLY_REST:

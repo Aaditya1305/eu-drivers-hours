@@ -9,6 +9,7 @@ duration and purpose (Art. 4(d), 4(f)).
 from __future__ import annotations
 
 import csv
+import errno
 import io
 import json
 import math
@@ -334,6 +335,22 @@ def load_json(text: str) -> list[Activity]:
     return activities_from_obj(obj)
 
 
+_CSV_TRUE = {"1", "true", "yes", "y"}
+_CSV_FALSE = {"", "0", "false", "no", "n"}
+
+
+def _csv_flag(row: dict[str, str], name: str) -> bool:
+    """Read an optional boolean CSV column; unknown values are rejected, not read as false."""
+    value = row.get(name, "")
+    if value.lower() in _CSV_TRUE:
+        return True
+    if value.lower() in _CSV_FALSE:
+        return False
+    raise ValidationError(
+        f"'{name}' must be one of true/false, yes/no, y/n, 1/0 or empty, got {_short(value)}"
+    )
+
+
 def load_csv(text: str) -> list[Activity]:
     """CSV with header ``start,end,type`` and optional ``weekly`` and ``ferry`` columns."""
     # newline="" lets the csv module handle all line ends itself (csv module docs)
@@ -345,12 +362,17 @@ def load_csv(text: str) -> list[Activity]:
         }:
             raise ValidationError("CSV needs a header with columns start,end,type")
         for row in reader:
+            if row.get(None):  # DictReader puts surplus fields under the key None
+                raise ValidationError(
+                    f"CSV line {reader.line_num}: more fields than the header has columns "
+                    "(unquoted comma?)"
+                )
             row = {k.strip(): (v or "").strip() for k, v in row.items() if k}
             if not any(row.values()):
                 continue
-            weekly = row.get("weekly", "").lower() in {"1", "true", "yes", "y"}
-            ferry = row.get("ferry", "").lower() in {"1", "true", "yes", "y"}
             try:
+                weekly = _csv_flag(row, "weekly")
+                ferry = _csv_flag(row, "ferry")
                 out.append(
                     Activity(
                         parse_time(row["start"]),
@@ -367,19 +389,37 @@ def load_csv(text: str) -> list[Activity]:
     return out
 
 
-def load_file(path: str | Path) -> list[Activity]:
-    """Load a ``.csv`` or JSON file. Undecodable text raises ``ValidationError``."""
-    p = Path(path)
-    data = p.read_bytes()
+def load_bytes(data: bytes, name: str = "input", fmt: str | None = None) -> list[Activity]:
+    """Parse activities from raw bytes (UTF-8, BOM accepted).
+
+    ``fmt`` is ``"json"`` or ``"csv"``; ``None`` sniffs the first non-blank character
+    (``[`` or ``{`` means JSON, anything else CSV). Every problem raises ``ValidationError``.
+    """
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
         raise ValidationError(
-            f"{p.name} is not UTF-8 text (byte {exc.start}: {exc.reason})"
+            f"{name} is not UTF-8 text (byte {exc.start}: {exc.reason})"
         ) from None
-    if p.suffix.lower() == ".csv":
+    if fmt is None:
+        fmt = "json" if text.lstrip()[:1] in ("[", "{") else "csv"
+    if fmt == "csv":
         return load_csv(text)
-    return load_json(text)
+    if fmt == "json":
+        return load_json(text)
+    raise ValueError(f"unknown input format {fmt!r} (expected 'json' or 'csv')")
+
+
+def load_file(path: str | Path) -> list[Activity]:
+    """Load a ``.csv`` or JSON file (any other suffix is read as JSON).
+
+    Undecodable or malformed content raises ``ValidationError``; a missing or unreadable
+    file raises ``OSError``.
+    """
+    p = Path(path)
+    if p.is_dir():
+        raise IsADirectoryError(errno.EISDIR, "is a directory, not a file", str(p))
+    return load_bytes(p.read_bytes(), p.name, "csv" if p.suffix.lower() == ".csv" else "json")
 
 
 def normalise(activities: Iterable[Activity], gap_policy: str = "rest") -> Timeline:

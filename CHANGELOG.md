@@ -3,6 +3,36 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow semantic versioning.
 
+## [0.4.0] - 2026-12-10
+
+### Added
+- `FILE` may be `-` to read standard input (JSON if the first non-blank character is `[` or
+  `{`, otherwise CSV), e.g. `some-exporter | eu-drivers-hours check -`.
+  Library: `load_bytes(data, name, fmt)`.
+- CLI exit code `4` when the report cannot be written (e.g. disk full).
+- `tests/test_io_robustness.py`: standard input, closed pipes, unwritable output, strict CSV
+  columns and a worst-case running-time regression test.
+
+### Fixed
+- A reader that closes the pipe early (`eu-drivers-hours check big.json | head`) no longer
+  produces `error: Invalid argument: <input file>` (Windows) or `Broken pipe: <input file>`
+  with exit code 2, which blamed the input file, plus an `Exception ignored` message. The
+  report is now built in memory and written at the end; a closed pipe keeps the analysis
+  exit code. Input errors therefore never leave partial output.
+- Quadratic running time within the input limits: the search for the compensation of
+  reduced weekly rests scanned every rest block for every reduced rest (100 years of
+  alternating 30h/46h weekly rests: 42 s, now 2.3 s), and the four-week condition scanned all
+  weekly rests per window (6.0 s, now 1.0 s). Results are unchanged (differential run on
+  6,000 random timelines).
+- A directory given as input is reported as "is a directory" (Windows said "Permission
+  denied"); read errors start with `error: cannot read <file>:`.
+
+### Changed
+- CSV `weekly`/`ferry` values other than `true`/`yes`/`y`/`1`/`false`/`no`/`n`/`0`/empty are
+  rejected with the line number (previously silently read as `false`, the same strictness as
+  the JSON flags since v0.2.1). Rows with more fields than the header are rejected
+  (previously the surplus fields were dropped silently).
+
 ## [0.3.1] - 2026-12-10
 
 ### Fixed

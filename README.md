@@ -10,7 +10,7 @@ class (MSI / VSI / SI / MI per Annex III of Directive 2006/22/EC). A `remaining(
 tells you how much driving is left today, this week and this fortnight, and when the next
 break and rests are due. No runtime dependencies; Python 3.10+.
 
-**Status: alpha (v0.3.1).**
+**Status: alpha (v0.4.0).**
 
 > **Not legal advice.** This is an automated reading of the legal texts with documented
 > assumptions. It can be wrong. Only the competent enforcement authorities and courts decide
@@ -46,6 +46,7 @@ eu-drivers-hours check examples/week.json
 eu-drivers-hours check examples/week.json --format json --min-severity SI
 eu-drivers-hours remaining examples/day.csv --now 2025-01-06T18:00:00Z
 eu-drivers-hours validate examples/day.csv
+cat examples/week.json | eu-drivers-hours check -   # standard input
 ```
 
 ```text
@@ -56,7 +57,12 @@ Period 2025-01-04T00:00:00+00:00 - 2025-01-12T08:45:00+00:00: 2 infringement(s)
 
 Exit codes: `0` no infringement, `1` infringements found (`check`), `2` invalid input or
 unreadable file (one `error:` line on stderr, with the activity number or CSV line), `3`
-internal error (a bug: please report it with the input), `130` interrupted.
+internal error (a bug: please report it with the input), `4` the report could not be
+written (e.g. disk full), `130` interrupted. The report is built in memory before it is
+printed, so an input error never leaves partial output, and a reader that stops early
+(`| head`) is not reported as an error (the exit code stays `0`/`1`).
+`FILE` may be `-` to read standard input: JSON if the first non-blank character is `[` or
+`{`, CSV otherwise.
 Options: `--international` (allow two consecutive reduced weekly rests, Art. 8(6) 3rd
 subparagraph), `--multi-manning` (daily rest of 9h within 30h, Art. 8(5)), `--gaps error` (reject gaps instead of treating them as rest),
 `--details` (print daily periods and weekly rests).
@@ -71,6 +77,8 @@ UTC. Activity types: `driving`, `work` (other work), `availability`, `rest` (ali
 * Compact JSON: `{"start": "2025-01-06T00:00:00Z", "sequence": [["driving", "4h30m"], ["rest", "45m"], ...]}`;
   `{"repeat": n, "sequence": [...]}` entries repeat a block.
 * CSV: header `start,end,type` and optional `weekly` and `ferry` columns (`weekly` = `true` declares a rest as an intended weekly rest).
+  Flag values are `true`/`yes`/`y`/`1` or `false`/`no`/`n`/`0`/empty (any case); other values
+  and rows with more fields than the header are rejected with the CSV line number.
 * Ferry/train interruptions (Art. 9(1)): flag work or availability that interrupts a rest on a ferry or
   train with `"ferry": true` (JSON objects, compact `{"type": ..., "duration": ..., "ferry": true}`
   entries, a third `"ferry"` element in `[type, duration, "ferry"]`, or a CSV `ferry` column). See below.
@@ -86,7 +94,10 @@ positive and finite (`NaN`/`Infinity` are rejected); a compact `sequence` expand
 1,000,000 entries with `repeat` blocks nested at most 32 deep; files must be UTF-8 (a BOM
 is accepted). Library callers get the same checks in `normalise()`: datetimes must be
 timezone-aware and are converted to UTC, and `kind` may be a `Kind` or one of the type
-strings. Every input problem raises `ValidationError` (a `ValueError`), including invalid
+strings. `load_bytes(data, name, fmt)` parses raw bytes (`fmt` `"json"`, `"csv"` or `None` to
+sniff). Running time is linear in the number of activities: the largest allowed timeline
+(100 years of alternating reduced and regular weekly rests, 44,000 activities) is analysed
+in about 2 s. Every input problem raises `ValidationError` (a `ValueError`), including invalid
 JSON.
 
 `examples/convert_card_activity.py` converts decoded driver-card activity records
@@ -250,7 +261,7 @@ values are those of Annex III; national penalty schemes differ.
 * **45 hand-derived scenario fixtures** (`testdata/scenarios/`, derivations in
   [testdata/README.md](testdata/README.md)), including GN7 examples 2 and 3, Monday 00:00
   boundaries, every severity band, multi-manning (s44-s46) and the four-week condition (s47),
-  plus band-boundary, ferry, multi-manning and input-validation unit tests: 740 tests pass.
+  plus band-boundary, ferry, multi-manning and input-validation unit tests: 765 tests pass.
 * **Generated multi-week schedules** (`examples/generate_schedule.py`, a planner written
   separately from the engine, shifts crossing Monday 00:00):
   * strict mode, 200 drivers x 8 weeks (1,743 driver-weeks, 90,679 activities): **0
@@ -284,6 +295,15 @@ values are those of Annex III; national penalty schemes differ.
   traceback, only `ValidationError` / exit code 2. A local run with
   `HYPOTHESIS_PROFILE=deep` (5,000 examples per property, 30,000 in total) found nothing
   further.
+* **I/O and worst-case running time (v0.4.0):** `tests/test_io_robustness.py` covers
+  standard input, a reader closing the pipe early (v0.3.1 printed `error: Invalid
+  argument: <input file>` on Windows, blaming the input, plus an `Exception ignored`
+  message), unwritable output, unknown CSV flag values (silently read as `false` before)
+  and surplus CSV fields. A scaling probe over 9 timeline shapes found two quadratic loops
+  within the input limits: the compensation search for reduced weekly rests (100 years of
+  alternating 30h/46h weekly rests: 42 s in v0.3.1, 2.3 s now) and the four-week window scan
+  (6.0 s to 1.0 s). A differential run of the old and new engine on 6,000 random timelines
+  (all option combinations) gave identical reports.
 
 There are no official test vectors for Regulation 561/2006; results have not been compared
 with a certified analysis tool.

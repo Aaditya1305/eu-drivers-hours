@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import errno
+import io
 import json
+import os
 import sys
 from collections.abc import Sequence
 
 from . import __version__
 from .engine import Options, analyze, remaining
-from .model import ValidationError, load_file, normalise, parse_time
+from .model import Activity, ValidationError, load_bytes, load_file, normalise, parse_time
 
 DISCLAIMER = (
     "Not legal advice. Results are an automated reading of Regulation (EC) No 561/2006; "
@@ -40,16 +43,17 @@ def _parser() -> argparse.ArgumentParser:
             "Input: JSON (list of {start,end,type} or {'activities': [...]} or "
             "{'start': ..., 'sequence': [[type, '4h30m'], ...]}) or CSV with header "
             "start,end,type[,weekly][,ferry]. Types: driving, work, availability, rest (break). "
-            "Timestamps are ISO 8601 with UTC offset (years 1900-8999). Exit codes: 0 ok, "
+            "Timestamps are ISO 8601 with UTC offset (years 1900-8999). FILE '-' reads "
+            "standard input (JSON if it starts with [ or {, otherwise CSV). Exit codes: 0 ok, "
             "1 infringements found (check), 2 invalid input or unreadable file, "
-            "3 internal error (a bug), 130 interrupted."
+            "3 internal error (a bug), 4 output could not be written, 130 interrupted."
         ),
     )
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
 
     def common(sp: argparse.ArgumentParser) -> None:
-        sp.add_argument("file", help="activity file (.json or .csv)")
+        sp.add_argument("file", help="activity file (.json or .csv), or - for standard input")
         sp.add_argument("--format", choices=["text", "json"], default="text")
         sp.add_argument(
             "--international",
@@ -89,15 +93,24 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the CLI and return the exit code: 0 ok, 1 infringements, 2 bad input, 3 bug."""
+    """Run the CLI and return the exit code.
+
+    0 ok, 1 infringements found, 2 bad input, 3 bug, 4 output not writable, 130 interrupted.
+    The report is built in memory first, so an input error never leaves partial output and
+    an output error is never reported as a problem with the input file.
+    """
     args = _parser().parse_args(argv)
+    buf = io.StringIO()
     try:
-        return _run(args)
+        code = _run(args, buf)
     except ValidationError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except OSError as exc:
-        print(f"error: {exc.strerror or exc}: {exc.filename or args.file}", file=sys.stderr)
+        print(
+            f"error: cannot read {exc.filename or args.file}: {exc.strerror or exc}",
+            file=sys.stderr,
+        )
         return 2
     except KeyboardInterrupt:
         print("interrupted", file=sys.stderr)
@@ -110,15 +123,48 @@ def main(argv: Sequence[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 3
+    return _emit(buf.getvalue(), code)
 
 
-def _run(args: argparse.Namespace) -> int:
+def _emit(text: str, code: int) -> int:
+    """Write the report to stdout; a reader that stops early (``| head``) is not an error."""
+    try:
+        sys.stdout.write(text)
+        sys.stdout.flush()
+    except OSError as exc:
+        # Windows reports a closed pipe as EINVAL instead of EPIPE.
+        closed = isinstance(exc, BrokenPipeError) or (os.name == "nt" and exc.errno == errno.EINVAL)
+        _detach_stdout()
+        if closed:
+            return code
+        print(f"error: cannot write output: {exc.strerror or exc}", file=sys.stderr)
+        return 4
+    return code
+
+
+def _detach_stdout() -> None:
+    """Point stdout at devnull so the interpreter's final flush cannot fail again
+    (the recipe in the Python ``signal`` module documentation, note on SIGPIPE)."""
+    try:
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+    except (OSError, ValueError, io.UnsupportedOperation):
+        pass
+
+
+def _load(path: str) -> list[Activity]:
+    if path == "-":
+        return load_bytes(sys.stdin.buffer.read(), "standard input")
+    return load_file(path)
+
+
+def _run(args: argparse.Namespace, out: io.StringIO) -> int:
     opts = Options(
         international_goods=args.international,
         gap_policy=args.gaps,
         multi_manning=args.multi_manning,
     )
-    tl = normalise(load_file(args.file), opts.gap_policy)
+    tl = normalise(_load(args.file), opts.gap_policy)
     if getattr(args, "now", None):
         try:
             now = parse_time(args.now)
@@ -126,7 +172,6 @@ def _run(args: argparse.Namespace) -> int:
             raise ValidationError(f"--now: {exc}") from None
     else:
         now = None
-    out = sys.stdout
 
     if args.command == "validate":
         if args.format == "json":

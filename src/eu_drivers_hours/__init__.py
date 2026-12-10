@@ -20,13 +20,14 @@ from .model import (
     Timeline,
     ValidationError,
     activities_from_sequence,
+    load_bytes,
     load_csv,
     load_file,
     load_json,
     normalise,
 )
 
-__version__ = "0.3.1"
+__version__ = "0.4.0"
 
 __all__ = [
     "Activity",
@@ -43,6 +44,7 @@ __all__ = [
     "__version__",
     "activities_from_sequence",
     "analyze",
+    "load_bytes",
     "load_csv",
     "load_file",
     "load_json",
