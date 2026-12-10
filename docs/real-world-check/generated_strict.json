@@ -1,0 +1,11 @@
+{
+  "files": 200,
+  "activities": 90679,
+  "driver_weeks": 1743.0,
+  "seconds": 11.848,
+  "infringements_by_severity": {},
+  "infringements_by_rule_code": {},
+  "injected": {},
+  "injected_detected_within_30h": {},
+  "findings_not_matched_to_an_injection": {}
+}

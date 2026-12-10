@@ -1,0 +1,12 @@
+{
+  "driver": "example",
+  "start": "2025-01-04T00:00:00Z",
+  "sequence": [
+    ["rest", "54h"],
+    ["work", "30m"], ["driving", "4h30m"], ["rest", "45m"], ["driving", "4h"], ["work", "30m"], ["rest", "13h45m"],
+    ["work", "30m"], ["driving", "3h"], ["rest", "15m"], ["driving", "1h30m"], ["rest", "30m"], ["driving", "4h30m"], ["rest", "45m"], ["driving", "1h"], ["rest", "11h"],
+    ["work", "1h"], ["driving", "5h"], ["rest", "45m"], ["driving", "4h"], ["availability", "1h"], ["rest", "9h30m"],
+    ["driving", "4h30m"], ["rest", "45m"], ["driving", "4h30m"], ["work", "2h"], ["rest", "8h"],
+    ["driving", "4h"], ["rest", "45m"], ["driving", "4h"], ["rest", "50h"]
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "files": 200,
+  "activities": 89114,
+  "driver_weeks": 1746.6,
+  "seconds": 3.597,
+  "infringements_by_severity": {
+    "VSI": 581,
+    "MI": 546,
+    "SI": 1003,
+    "MSI": 12,
+    "n/c": 2
+  },
+  "infringements_by_rule_code": {
+    "break:C1": 126,
+    "break:C2": 599,
+    "break:C3": 156,
+    "daily_driving:B1": 29,
+    "daily_driving:B2": 19,
+    "daily_driving:B3": 20,
+    "daily_driving:B4": 3,
+    "daily_driving:B5": 144,
+    "daily_driving:B6": 202,
+    "daily_driving:B7": 188,
+    "daily_driving:B8": 9,
+    "daily_rest:D1": 10,
+    "daily_rest:D2": 26,
+    "daily_rest:D3": 17,
+    "daily_rest:D4": 159,
+    "daily_rest:D5": 143,
+    "daily_rest:D6": 195,
+    "daily_rest:D7": 2,
+    "daily_rest:D8": 1,
+    "fortnightly_driving:B13": 73,
+    "fortnightly_driving:B14": 3,
+    "weekly_driving:B9": 3,
+    "weekly_rest:D17": 6,
+    "weekly_rest:D18": 5,
+    "weekly_rest_compensation:-": 2,
+    "weekly_rest_interval:D20": 4
+  },
+  "injected": {
+    "daily_rest": 232,
+    "daily_driving": 299,
+    "break": 881,
+    "weekly_rest": 10,
+    "weekly_interval": 4
+  },
+  "injected_detected_within_30h": {
+    "daily_rest": 216,
+    "daily_driving": 284,
+    "break": 881,
+    "weekly_rest": 8,
+    "weekly_interval": 4
+  },
+  "findings_not_matched_to_an_injection": {
+    "daily_rest": 342,
+    "daily_driving": 333,
+    "weekly_rest": 5,
+    "break": 79,
+    "fortnightly_driving": 76,
+    "weekly_driving": 3
+  }
+}
