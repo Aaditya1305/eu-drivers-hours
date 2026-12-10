@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Xeltic69/eu-drivers-hours/main/src/eu_drivers_hours/schemas/input.schema.json",
+  "title": "eu-drivers-hours activity input (JSON)",
+  "description": "Driver activity timeline accepted by 'eu-drivers-hours check|remaining|validate' and load_json(). The schema checks the shape only: the loader additionally checks calendar validity, the 1900-9000 range, ordering, overlaps and the input limits listed in the README, and it accepts activity types in any letter case and surrounding whitespace.",
+  "anyOf": [
+    {
+      "type": "array",
+      "description": "List of activities.",
+      "items": { "$ref": "#/$defs/activity" }
+    },
+    {
+      "type": "object",
+      "description": "Object with an 'activities' list; other keys are ignored.",
+      "required": ["activities"],
+      "not": { "required": ["sequence"] },
+      "properties": {
+        "activities": { "type": "array", "items": { "$ref": "#/$defs/activity" } }
+      }
+    },
+    {
+      "type": "object",
+      "description": "Compact form: consecutive [type, duration] entries from 'start'; other keys are ignored.",
+      "required": ["start", "sequence"],
+      "properties": {
+        "start": { "$ref": "#/$defs/timestamp" },
+        "sequence": { "$ref": "#/$defs/sequence" }
+      }
+    }
+  ],
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "description": "ISO 8601 / RFC 3339 date-time with a UTC offset ('Z' or '+hh:mm'). Fractional seconds need 3 or 6 digits (Python 3.10 datetime.fromisoformat).",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.([0-9]{3}|[0-9]{6}))?)?([Zz]|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "type": {
+      "type": "string",
+      "description": "Activity type. 'rest' covers breaks and rest periods; aliases map to the four tachograph activities.",
+      "enum": [
+        "driving", "drive", "d",
+        "work", "other_work", "other work", "w",
+        "availability", "available", "poa", "a",
+        "rest", "break", "break/rest", "break_rest", "r"
+      ]
+    },
+    "duration": {
+      "description": "'4h30m', '45m', '45min', '11h', '1.5h' or a positive number of minutes; at most 36,525 days.",
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^\\s*([0-9]+(\\.[0-9]+)?h\\s*([0-9]+(\\.[0-9]+)?m(in)?)?|[0-9]+(\\.[0-9]+)?m(in)?)\\s*$"
+        },
+        { "type": "number", "exclusiveMinimum": 0 }
+      ]
+    },
+    "flags": {
+      "properties": {
+        "weekly": {
+          "type": "boolean",
+          "description": "Declares this rest as an intended weekly rest period."
+        },
+        "ferry": {
+          "type": "boolean",
+          "description": "Work or availability that interrupts a rest on a ferry or train (Art. 9(1) of Regulation (EC) No 561/2006)."
+        }
+      }
+    },
+    "activity": {
+      "type": "object",
+      "required": ["start", "end", "type"],
+      "allOf": [{ "$ref": "#/$defs/flags" }],
+      "properties": {
+        "start": { "$ref": "#/$defs/timestamp" },
+        "end": { "$ref": "#/$defs/timestamp" },
+        "type": { "$ref": "#/$defs/type" }
+      }
+    },
+    "sequence": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/sequenceEntry" }
+    },
+    "sequenceEntry": {
+      "anyOf": [
+        {
+          "type": "array",
+          "description": "[type, duration] with optional trailing 'weekly' / 'ferry' markers.",
+          "minItems": 2,
+          "prefixItems": [{ "$ref": "#/$defs/type" }, { "$ref": "#/$defs/duration" }],
+          "items": { "enum": ["weekly", "ferry"] }
+        },
+        {
+          "type": "object",
+          "description": "Repeat block: 'sequence' repeated 'repeat' times (nesting allowed, at most 32 levels).",
+          "required": ["repeat"],
+          "properties": {
+            "repeat": { "type": "integer", "minimum": 0 },
+            "sequence": { "$ref": "#/$defs/sequence" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "duration"],
+          "not": { "required": ["repeat"] },
+          "allOf": [{ "$ref": "#/$defs/flags" }],
+          "properties": {
+            "type": { "$ref": "#/$defs/type" },
+            "duration": { "$ref": "#/$defs/duration" }
+          }
+        }
+      ]
+    }
+  }
+}

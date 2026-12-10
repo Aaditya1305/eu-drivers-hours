@@ -47,6 +47,8 @@ eu-drivers-hours check examples/week.json --format json --min-severity SI
 eu-drivers-hours remaining examples/day.csv --now 2025-01-06T18:00:00Z
 eu-drivers-hours validate examples/day.csv
 cat examples/week.json | eu-drivers-hours check -   # standard input
+eu-drivers-hours check drivers/*.json --format csv > infringements.csv   # a fleet
+eu-drivers-hours schema input   # JSON Schema of the input format
 ```
 
 ```text
@@ -56,7 +58,8 @@ Period 2025-01-04T00:00:00+00:00 - 2025-01-12T08:45:00+00:00: 2 infringement(s)
 ```
 
 Exit codes: `0` no infringement, `1` infringements found (`check`), `2` invalid input or
-unreadable file (one `error:` line on stderr, with the activity number or CSV line), `3`
+unreadable file (one `error:` line on stderr, with the activity number or CSV line; with
+several files: in at least one of them), `3`
 internal error (a bug: please report it with the input), `4` the report could not be
 written (e.g. disk full), `130` interrupted. The report is built in memory before it is
 printed, so an input error never leaves partial output, and a reader that stops early
@@ -66,6 +69,45 @@ printed, so an input error never leaves partial output, and a reader that stops 
 Options: `--international` (allow two consecutive reduced weekly rests, Art. 8(6) 3rd
 subparagraph), `--multi-manning` (daily rest of 9h within 30h, Art. 8(5)), `--gaps error` (reject gaps instead of treating them as rest),
 `--details` (print daily periods and weekly rests).
+
+### Several drivers, CSV and NDJSON output (v0.5.0)
+
+`check` and `validate` take several files, one driver per file (the shell expands
+`drivers/*.json`; on Windows `cmd` pass the names). The options apply to every file.
+
+* `--format csv` (`check` only): one header row and one row per infringement with the
+  columns `file,rule,article,annex_iii,severity,start,end,measured_hours,limit_hours,ongoing,description`
+  (RFC 4180 quoting; empty cell = null; times in UTC with `Z`; hours as decimals). It opens
+  in a spreadsheet and needs no JSON tooling. `--min-severity` filters the rows.
+* `--format ndjson`: one compact JSON report per file and line, with a `"file"` key first;
+  each line validates against the `check-report` / `validate-report` schema.
+* `--format text`: a `== FILE ==` header before each file's report.
+* `--format json` keeps its single-object shape and therefore takes one file.
+
+A file that cannot be read or parsed does not stop the run: its `error: FILE: ...` line goes to
+stderr, the other files are reported, and the exit code is `2`. With a single file the
+behaviour is unchanged (no partial output on an input error). Standard input `-` may appear once.
+
+### JSON Schemas (v0.5.0)
+
+The package ships [JSON Schemas](https://json-schema.org/draft/2020-12) (draft 2020-12) for the
+input format and the three JSON reports, so exporters and consumers in any language can check
+their data without this library:
+
+| Name | Describes |
+|---|---|
+| [`input`](src/eu_drivers_hours/schemas/input.schema.json) | the JSON input (list, `activities` object, compact `sequence`) |
+| [`check-report`](src/eu_drivers_hours/schemas/check-report.schema.json) | `check --format json` / `ndjson` |
+| [`remaining-report`](src/eu_drivers_hours/schemas/remaining-report.schema.json) | `remaining --format json` |
+| [`validate-report`](src/eu_drivers_hours/schemas/validate-report.schema.json) | `validate --format json` / `ndjson` |
+
+Print one with `eu-drivers-hours schema NAME`, or load it with
+`eu_drivers_hours.load_schema(NAME)` (names in `SCHEMA_NAMES`). Every JSON report carries
+`"schema_version": 1`; it is raised only on incompatible changes (new optional fields are
+not incompatible). The input schema checks the shape only: the loader also checks calendar
+dates, the 1900-9000 range, ordering, overlaps and the limits below, and it accepts activity
+types in any letter case. Timestamps in the schema are RFC 3339 with an offset; fractional
+seconds need 3 or 6 digits (what `datetime.fromisoformat` reads on Python 3.10).
 
 ## Input formats
 
@@ -81,7 +123,7 @@ UTC. Activity types: `driving`, `work` (other work), `availability`, `rest` (ali
   and rows with more fields than the header are rejected with the CSV line number.
 * Ferry/train interruptions (Art. 9(1)): flag work or availability that interrupts a rest on a ferry or
   train with `"ferry": true` (JSON objects, compact `{"type": ..., "duration": ..., "ferry": true}`
-  entries, a third `"ferry"` element in `[type, duration, "ferry"]`, or a CSV `ferry` column). See below.
+  entries, a third `"ferry"` element in `[type, duration, "ferry"]` (trailing markers other than `"weekly"` and `"ferry"` are rejected), or a CSV `ferry` column). See below.
 
 Validation: zero-length activities and overlaps are errors; gaps are filled with rest and
 reported as warnings (or rejected with `--gaps error`); adjacent activities of the same type
@@ -261,7 +303,7 @@ values are those of Annex III; national penalty schemes differ.
 * **45 hand-derived scenario fixtures** (`testdata/scenarios/`, derivations in
   [testdata/README.md](testdata/README.md)), including GN7 examples 2 and 3, Monday 00:00
   boundaries, every severity band, multi-manning (s44-s46) and the four-week condition (s47),
-  plus band-boundary, ferry, multi-manning and input-validation unit tests: 765 tests pass.
+  plus band-boundary, ferry, multi-manning and input-validation unit tests: 931 tests pass.
 * **Generated multi-week schedules** (`examples/generate_schedule.py`, a planner written
   separately from the engine, shifts crossing Monday 00:00):
   * strict mode, 200 drivers x 8 weeks (1,743 driver-weeks, 90,679 activities): **0
@@ -304,6 +346,13 @@ values are those of Annex III; national penalty schemes differ.
   alternating 30h/46h weekly rests: 42 s in v0.3.1, 2.3 s now) and the four-week window scan
   (6.0 s to 1.0 s). A differential run of the old and new engine on 6,000 random timelines
   (all option combinations) gave identical reports.
+* **Schemas and batch output (v0.5.0):** `tests/test_schema_batch.py` validates every
+  shipped example and scenario input against the input schema, the `check`/`remaining`/
+  `validate` JSON reports of all 44 non-error scenarios and of 40 random timelines against
+  the report schemas, and checks 12 malformed inputs that both the schema and the loader
+  reject. Writing the schema found one silent acceptance: a trailing marker other than
+  `weekly`/`ferry` in a compact `[type, duration, ...]` entry (e.g. `"Weekly"`) was
+  ignored, so the rest was not declared weekly; it is now rejected.
 
 There are no official test vectors for Regulation 561/2006; results have not been compared
 with a certified analysis tool.

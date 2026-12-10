@@ -1,0 +1,310 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Xeltic69/eu-drivers-hours/main/src/eu_drivers_hours/schemas/check-report.schema.json",
+  "title": "eu-drivers-hours check report",
+  "description": "Output of 'eu-drivers-hours check --format json' (one object per line with --format ndjson).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "period",
+    "infringements",
+    "daily_periods",
+    "weekly_rests",
+    "weekly_driving_hours",
+    "compensations",
+    "warnings",
+    "disclaimer"
+  ],
+  "properties": {
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/utc"
+        },
+        "end": {
+          "$ref": "#/$defs/utc"
+        }
+      }
+    },
+    "infringements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/infringement"
+      }
+    },
+    "daily_periods": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/daily_period"
+      }
+    },
+    "weekly_rests": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/weekly_rest"
+      }
+    },
+    "weekly_driving_hours": {
+      "type": "object",
+      "description": "Driving hours per fixed week, keyed by Monday 00:00 UTC (Art. 4(i)).",
+      "propertyNames": {
+        "$ref": "#/$defs/utc"
+      },
+      "additionalProperties": {
+        "type": "number",
+        "description": "Hours, rounded to 4 decimals."
+      }
+    },
+    "compensations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/compensation"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "schema_version": {
+      "const": 1,
+      "description": "Incremented on incompatible changes of this report format."
+    },
+    "file": {
+      "type": "string",
+      "description": "Input file name; present only in --format ndjson output."
+    },
+    "disclaimer": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{6})?Z$",
+      "description": "UTC timestamp, RFC 3339 with 'Z'."
+    },
+    "infringement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule",
+        "article",
+        "start",
+        "end",
+        "measured_hours",
+        "limit_hours",
+        "annex_iii",
+        "severity",
+        "description",
+        "ongoing"
+      ],
+      "properties": {
+        "rule": {
+          "enum": [
+            "daily_driving",
+            "weekly_driving",
+            "fortnightly_driving",
+            "break",
+            "daily_rest",
+            "weekly_rest",
+            "weekly_rest_interval",
+            "weekly_rest_compensation",
+            "consecutive_reduced_compensation",
+            "four_week_weekly_rests"
+          ]
+        },
+        "article": {
+          "type": "string",
+          "description": "Article of Regulation (EC) No 561/2006, e.g. 'Art. 6(1)'."
+        },
+        "start": {
+          "$ref": "#/$defs/utc"
+        },
+        "end": {
+          "$ref": "#/$defs/utc"
+        },
+        "measured_hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "limit_hours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "annex_iii": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Z][0-9]+$",
+          "description": "Row of Annex III of Directive 2006/22/EC, null where Annex III has no row."
+        },
+        "severity": {
+          "enum": [
+            "MI",
+            "SI",
+            "VSI",
+            "MSI",
+            null
+          ],
+          "description": "MI minor, SI serious, VSI very serious, MSI most serious; null = not categorised."
+        },
+        "description": {
+          "type": "string"
+        },
+        "ongoing": {
+          "type": "boolean",
+          "description": "The period is still open at the end of the data."
+        }
+      }
+    },
+    "daily_period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end",
+        "driving_hours",
+        "rest_start",
+        "rest_end",
+        "rest_hours",
+        "rest_type",
+        "weekly_rest"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/utc"
+        },
+        "end": {
+          "$ref": "#/$defs/utc"
+        },
+        "driving_hours": {
+          "type": "number",
+          "description": "Hours, rounded to 4 decimals."
+        },
+        "rest_start": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/utc"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rest_end": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/utc"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rest_hours": {
+          "type": "number",
+          "description": "Hours, rounded to 4 decimals."
+        },
+        "rest_type": {
+          "enum": [
+            "regular",
+            "split",
+            "reduced",
+            "multi_manning",
+            "insufficient",
+            "open"
+          ]
+        },
+        "weekly_rest": {
+          "type": "boolean"
+        }
+      }
+    },
+    "weekly_rest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end",
+        "hours",
+        "type"
+      ],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/utc"
+        },
+        "end": {
+          "$ref": "#/$defs/utc"
+        },
+        "hours": {
+          "type": "number",
+          "description": "Hours, rounded to 4 decimals."
+        },
+        "type": {
+          "enum": [
+            "regular",
+            "reduced",
+            "insufficient",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "compensation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reduced_rest_start",
+        "deficit_hours",
+        "deadline",
+        "status",
+        "compensated_by"
+      ],
+      "properties": {
+        "reduced_rest_start": {
+          "$ref": "#/$defs/utc"
+        },
+        "deficit_hours": {
+          "type": "number",
+          "description": "Hours, rounded to 4 decimals."
+        },
+        "deadline": {
+          "$ref": "#/$defs/utc",
+          "description": "End of the third week following the week of the reduced rest (Art. 8(6))."
+        },
+        "status": {
+          "enum": [
+            "compensated",
+            "pending",
+            "missing"
+          ]
+        },
+        "compensated_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/utc"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

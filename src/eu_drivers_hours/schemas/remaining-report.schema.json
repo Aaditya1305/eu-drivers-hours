@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Xeltic69/eu-drivers-hours/main/src/eu_drivers_hours/schemas/remaining-report.schema.json",
+  "title": "eu-drivers-hours remaining report",
+  "description": "Output of 'eu-drivers-hours remaining --format json'.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "driving_left_hours",
+    "daily_driving_hours",
+    "daily_limit_hours",
+    "daily_left_hours",
+    "weekly_driving_hours",
+    "weekly_left_hours",
+    "fortnight_driving_hours",
+    "fortnight_left_hours",
+    "driving_until_break_hours",
+    "as_of",
+    "extensions_left_this_week",
+    "break_needed_minutes",
+    "reduced_daily_rests_left",
+    "daily_rest_latest_start",
+    "weekly_rest_latest_start",
+    "pending_compensations",
+    "disclaimer"
+  ],
+  "properties": {
+    "driving_left_hours": {
+      "type": "number",
+      "description": "Hours, rounded to 4 decimals."
+    },
+    "daily_driving_hours": {
+      "type": "number",
+      "description": "Hours, rounded to 4 decimals."
+    },
+    "daily_limit_hours": {
+      "type": "number",
+      "description": "Hours, rounded to 4 decimals."
+    },
+    "daily_left_hours": {
+      "type": "number",
+      "description": "Hours, rounded to 4 decimals."
+    },
+    "weekly_driving_hours": {
+      "type": "number",
+      "description": "Hours, rounded to 4 decimals."
+    },
+    "weekly_left_hours": {
+      "type": "number",
+      "description": "Hours, rounded to 4 decimals."
+    },
+    "fortnight_driving_hours": {
+      "type": "number",
+      "description": "Hours, rounded to 4 decimals."
+    },
+    "fortnight_left_hours": {
+      "type": "number",
+      "description": "Hours, rounded to 4 decimals."
+    },
+    "driving_until_break_hours": {
+      "type": "number",
+      "description": "Hours, rounded to 4 decimals."
+    },
+    "as_of": {
+      "$ref": "#/$defs/utc"
+    },
+    "extensions_left_this_week": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "break_needed_minutes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reduced_daily_rests_left": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "daily_rest_latest_start": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/utc"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "weekly_rest_latest_start": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/utc"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "pending_compensations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/compensation"
+      }
+    },
+    "schema_version": {
+      "const": 1,
+      "description": "Incremented on incompatible changes of this report format."
+    },
+    "file": {
+      "type": "string",
+      "description": "Input file name; present only in --format ndjson output."
+    },
+    "disclaimer": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{6})?Z$",
+      "description": "UTC timestamp, RFC 3339 with 'Z'."
+    },
+    "compensation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reduced_rest_start",
+        "deficit_hours",
+        "deadline",
+        "status",
+        "compensated_by"
+      ],
+      "properties": {
+        "reduced_rest_start": {
+          "$ref": "#/$defs/utc"
+        },
+        "deficit_hours": {
+          "type": "number",
+          "description": "Hours, rounded to 4 decimals."
+        },
+        "deadline": {
+          "$ref": "#/$defs/utc",
+          "description": "End of the third week following the week of the reduced rest (Art. 8(6))."
+        },
+        "status": {
+          "enum": [
+            "compensated",
+            "pending",
+            "missing"
+          ]
+        },
+        "compensated_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/utc"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

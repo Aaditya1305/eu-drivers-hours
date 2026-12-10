@@ -26,10 +26,12 @@ from .model import (
     load_json,
     normalise,
 )
+from .schema import SCHEMA_NAMES, load_schema
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = [
+    "SCHEMA_NAMES",
     "Activity",
     "Compensation",
     "DailyPeriod",
@@ -48,6 +50,7 @@ __all__ = [
     "load_csv",
     "load_file",
     "load_json",
+    "load_schema",
     "normalise",
     "remaining",
 ]

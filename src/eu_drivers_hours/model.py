@@ -248,6 +248,11 @@ def activities_from_sequence(start: str, sequence: Sequence[Any]) -> list[Activi
                 kind = parse_kind(entry[0])
                 dur = parse_duration(entry[1])
                 flags = entry[2:]
+                for flag in flags:
+                    if flag not in ("weekly", "ferry"):
+                        raise ValidationError(
+                            f"sequence entry marker must be 'weekly' or 'ferry', got {_short(flag)}"
+                        )
                 weekly = "weekly" in flags
                 ferry = "ferry" in flags
             end = _check_range(t + dur, "sequence reaches")

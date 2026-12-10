@@ -3,6 +3,30 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow semantic versioning.
 
+## [0.5.0] - 2026-12-10
+
+### Added
+- JSON Schemas (draft 2020-12) shipped in the package for the JSON input and the `check`,
+  `remaining` and `validate` JSON reports (`src/eu_drivers_hours/schemas/`). New command
+  `eu-drivers-hours schema {input,check-report,remaining-report,validate-report}` and library
+  `load_schema(name)` / `SCHEMA_NAMES`.
+- `"schema_version": 1` in every JSON report.
+- `check` and `validate` take several files (one driver each). A file that cannot be read or
+  parsed is reported on stderr (`error: FILE: ...`) without stopping the others; exit code 2.
+- `--format csv` for `check`: one row per infringement with a `file` column, for
+  spreadsheets. `--format ndjson` for `check` and `validate`: one compact report per file and
+  line with a `file` key. Text output prints a `== FILE ==` header per file.
+- `tests/test_schema_batch.py` (166 tests): shipped inputs and all scenario/random reports
+  validate against the schemas; batch, CSV and NDJSON behaviour.
+
+### Changed
+- A trailing marker other than `weekly` or `ferry` in a compact `[type, duration, ...]`
+  entry is rejected (previously ignored silently, so e.g. `"Weekly"` did not declare a weekly
+  rest).
+- `validate --format json` writes `start`/`end` as UTC with `Z`, like the other reports
+  (previously `+00:00`).
+- `--format json` with several files is an input error (exit 2); use `ndjson` or `csv`.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added
