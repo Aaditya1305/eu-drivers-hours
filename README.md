@@ -178,7 +178,7 @@ values are those of Annex III; national penalty schemes differ.
 
 * **37 hand-derived scenario fixtures** (`testdata/scenarios/`, derivations in
   [testdata/README.md](testdata/README.md)), including GN7 examples 2 and 3, Monday 00:00
-  boundaries and every severity band (plus band-boundary unit tests): 98 tests pass.
+  boundaries and every severity band (plus band-boundary and input-validation unit tests): 112 tests pass.
 * **Generated multi-week schedules** (`examples/generate_schedule.py`, a planner written
   separately from the engine, shifts crossing Monday 00:00):
   * strict mode, 200 drivers x 8 weeks (1,743 driver-weeks, 90,679 activities): **0

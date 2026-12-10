@@ -3,6 +3,15 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow semantic versioning.
 
+## [0.1.1] - 2026-12-10
+
+### Fixed
+- JSON input with an unexpected shape (e.g. a top-level list of `[type, duration]` pairs or of
+  non-objects, a non-list `activities`/`sequence`, short sequence entries, a non-integer
+  `repeat`, a sequence without `start`) now raises a clean `ValidationError` (CLI exit code 2)
+  instead of a `TypeError`/`IndexError` traceback. A top-level list of activity objects
+  remains supported.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added

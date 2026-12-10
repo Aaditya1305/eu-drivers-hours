@@ -101,3 +101,42 @@ def test_cli_help(capsys: pytest.CaptureFixture[str]) -> None:
 def test_examples_run() -> None:
     for f in sorted((ROOT / "examples").glob("*.json")) + sorted((ROOT / "examples").glob("*.csv")):
         assert main(["check", str(f), "--format", "json"]) in (0, 1)
+
+
+MALFORMED = [
+    '[["driving", "4h"]]',
+    "[1, 2]",
+    '["x"]',
+    '{"activities": [["a"]]}',
+    '{"activities": "x"}',
+    '{"start": "2025-01-06T00:00:00Z", "sequence": [1]}',
+    '{"start": "2025-01-06T00:00:00Z", "sequence": "x"}',
+    '{"start": "2025-01-06T00:00:00Z", "sequence": [["driving"]]}',
+    '{"start": "2025-01-06T00:00:00Z", "sequence": [["driving", null]]}',
+    '{"start": "2025-01-06T00:00:00Z", "sequence": [{"type": "driving"}]}',
+    '{"start": "2025-01-06T00:00:00Z", "sequence": [{"repeat": "x", "sequence": []}]}',
+    '{"sequence": [["driving", "4h"]]}',
+    "5",
+]
+
+
+@pytest.mark.parametrize("text", MALFORMED)
+def test_malformed_json_is_a_clean_error(
+    text: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Regression (v0.1.1): wrong JSON shapes gave a TypeError traceback instead of exit 2."""
+    with pytest.raises(ValidationError):
+        load_json(text)
+    f = tmp_path / "bad.json"
+    f.write_text(text, "utf-8")
+    assert main(["check", str(f)]) == 2
+    assert capsys.readouterr().err.startswith("error: ")
+
+
+def test_top_level_list_of_activity_objects(tmp_path: Path) -> None:
+    f = tmp_path / "list.json"
+    f.write_text(
+        '[{"start": "2025-01-06T06:00:00Z", "end": "2025-01-06T10:00:00Z", "type": "driving"}]',
+        "utf-8",
+    )
+    assert main(["check", str(f)]) == 0

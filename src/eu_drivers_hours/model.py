@@ -110,8 +110,10 @@ _DUR = re.compile(r"^\s*(?:(\d+(?:\.\d+)?)h)?\s*(?:(\d+(?:\.\d+)?)m(?:in)?)?\s*$
 
 def parse_duration(value: str | int | float) -> timedelta:
     """Parse '4h30m', '45m', '11h' or a number of minutes."""
-    if isinstance(value, (int, float)):
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
         return timedelta(minutes=value)
+    if not isinstance(value, str):
+        raise ValidationError(f"invalid duration {value!r}")
     m = _DUR.match(value)
     if not m or not (m.group(1) or m.group(2)):
         raise ValidationError(f"invalid duration {value!r}")
@@ -120,7 +122,12 @@ def parse_duration(value: str | int | float) -> timedelta:
     return timedelta(hours=hours, minutes=minutes)
 
 
-def _activity_from_dict(item: dict[str, Any]) -> Activity:
+def _activity_from_dict(item: Any) -> Activity:
+    if not isinstance(item, dict):
+        raise ValidationError(
+            f"activity {item!r} must be an object with 'start', 'end' and 'type' "
+            "(a list of [type, duration] pairs needs the form {'start': ..., 'sequence': [...]})"
+        )
     try:
         start = parse_time(str(item["start"]))
         end = parse_time(str(item["end"]))
@@ -136,9 +143,13 @@ def activities_from_sequence(start: str, sequence: Sequence[Any]) -> list[Activi
     out: list[Activity] = []
     for entry in _expand(sequence):
         if isinstance(entry, dict):
+            if "type" not in entry or "duration" not in entry:
+                raise ValidationError(f"sequence entry {entry!r} needs 'type' and 'duration'")
             kind = parse_kind(str(entry["type"]))
             dur = parse_duration(entry["duration"])
             weekly = bool(entry.get("weekly", False))
+        elif not isinstance(entry, (list, tuple)) or len(entry) < 2:
+            raise ValidationError(f"sequence entry {entry!r} must be [type, duration] or an object")
         else:
             kind = parse_kind(str(entry[0]))
             dur = parse_duration(entry[1])
@@ -150,11 +161,16 @@ def activities_from_sequence(start: str, sequence: Sequence[Any]) -> list[Activi
 
 def _expand(sequence: Sequence[Any]) -> list[Any]:
     """Expand ``{"repeat": n, "sequence": [...]}`` entries (nesting allowed)."""
+    if not isinstance(sequence, (list, tuple)):
+        raise ValidationError("'sequence' must be a list")
     out: list[Any] = []
     for entry in sequence:
         if isinstance(entry, dict) and "repeat" in entry:
-            inner = _expand(entry["sequence"])
-            out.extend(inner * int(entry["repeat"]))
+            count = entry["repeat"]
+            if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+                raise ValidationError(f"'repeat' must be a non-negative integer, got {count!r}")
+            inner = _expand(entry.get("sequence", []))
+            out.extend(inner * count)
         else:
             out.append(entry)
     return out
@@ -166,8 +182,12 @@ def activities_from_obj(obj: Any) -> list[Activity]:
         return [_activity_from_dict(x) for x in obj]
     if isinstance(obj, dict):
         if "sequence" in obj:
+            if "start" not in obj:
+                raise ValidationError("a 'sequence' needs a 'start' timestamp")
             return activities_from_sequence(str(obj["start"]), obj["sequence"])
         if "activities" in obj:
+            if not isinstance(obj["activities"], list):
+                raise ValidationError("'activities' must be a list")
             return [_activity_from_dict(x) for x in obj["activities"]]
     raise ValidationError(
         "JSON must be a list of activities or an object with 'activities' or 'sequence'"
