@@ -1,0 +1,136 @@
+{
+  "id": "s29_2x_reduced_intl",
+  "title": "Two consecutive reduced weekly rests, international, compensated",
+  "legal_basis": [
+    "Art. 8(6) 3rd subpara",
+    "Art. 8(6b) 2nd subpara"
+  ],
+  "derivation": "International goods transport, days of 6h driving (fortnights stay below 90h): two consecutive 30h weekly rests are allowed. Deficits 15h + 15h. The next weekly rest is 75h = 45h + 30h compensation attached before it -> no infringement. (The four-week condition is not checked in v0.1.)",
+  "options": {
+    "international_goods": true
+  },
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "17h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "30h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "17h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "30h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "17h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "75h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": []
+  }
+}

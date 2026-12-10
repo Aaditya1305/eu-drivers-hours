@@ -1,0 +1,50 @@
+{
+  "id": "s32_remaining_mid",
+  "title": "remaining() during a shift after a 15 min break",
+  "legal_basis": [
+    "Art. 6",
+    "Art. 7",
+    "Art. 8"
+  ],
+  "derivation": "Weekly rest ends Mon 00:00; 3h driving, 15 min break, 1h driving (now Mon 04:15). Break: 30 min still needed after at most 30 more minutes of driving. Daily: 4h of 10h (extension available) -> 6h left; week 52h left; fortnight 86h left. Daily rest must start by Mon 00:00 + 24h - 9h = 15:00. Weekly rest must start by Mon 00:00 + 144h = Sun 12 Jan 00:00.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "15m"
+      ],
+      [
+        "driving",
+        "1h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [],
+    "remaining": {
+      "driving_left_hours": 6.0,
+      "daily_driving_hours": 4.0,
+      "daily_limit_hours": 10.0,
+      "daily_left_hours": 6.0,
+      "extensions_left_this_week": 2,
+      "weekly_left_hours": 52.0,
+      "fortnight_left_hours": 86.0,
+      "driving_until_break_hours": 0.5,
+      "break_needed_minutes": 30,
+      "reduced_daily_rests_left": 3,
+      "daily_rest_latest_start": "2025-01-06T15:00:00Z",
+      "weekly_rest_latest_start": "2025-01-12T00:00:00Z"
+    }
+  }
+}

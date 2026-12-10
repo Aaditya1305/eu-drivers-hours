@@ -1,0 +1,67 @@
+{
+  "id": "s21_split_rest_short",
+  "title": "Split rest 3h + 8h",
+  "legal_basis": [
+    "Art. 4(g)",
+    "Art. 8(2)",
+    "Annex III D7"
+  ],
+  "derivation": "4h driving, 3h rest, 4h30 driving, 3h work, 8h rest (14:30-22:30), then driving across 24:00. No qualifying rest; best rest 8h preceded by a 3h rest: split 3h + [8h <= 8h < 9h] -> D7 MI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "3h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "work",
+        "3h"
+      ],
+      [
+        "rest",
+        "8h"
+      ],
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_rest",
+        "annex_iii": "D7",
+        "severity": "MI",
+        "measured_hours": 8.0
+      }
+    ]
+  }
+}

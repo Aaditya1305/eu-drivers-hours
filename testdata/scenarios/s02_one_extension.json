@@ -1,0 +1,50 @@
+{
+  "id": "s02_one_extension",
+  "title": "Daily driving 9h30 using an extension",
+  "legal_basis": [
+    "Art. 6(1) 2nd subpara"
+  ],
+  "derivation": "Driving 4h30+4h30+0h30 = 9h30 with 45 min breaks. 10h is allowed twice per week, so no infringement; one extension of the week remains.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "30m"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [],
+    "remaining": {
+      "extensions_left_this_week": 1,
+      "daily_driving_hours": 0
+    }
+  }
+}

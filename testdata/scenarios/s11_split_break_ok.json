@@ -1,0 +1,46 @@
+{
+  "id": "s11_split_break_ok",
+  "title": "Break split 15 + 30 minutes",
+  "legal_basis": [
+    "Art. 7 2nd subpara"
+  ],
+  "derivation": "2h driving, 15 min break, 2h30 driving (4h30 total), 30 min break -> the 15+30 split replaces the 45 min break; then 4h driving, 11h rest. No infringement.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "2h"
+      ],
+      [
+        "rest",
+        "15m"
+      ],
+      [
+        "driving",
+        "2h30m"
+      ],
+      [
+        "rest",
+        "30m"
+      ],
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": []
+  }
+}

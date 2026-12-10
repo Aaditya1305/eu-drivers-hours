@@ -1,0 +1,61 @@
+{
+  "id": "s17_split_daily_rest_ok",
+  "title": "Split daily rest 3h + 9h",
+  "legal_basis": [
+    "Art. 4(g)",
+    "Art. 8(2)"
+  ],
+  "derivation": "4h30 driving, 3h rest, 4h30 driving, 1h work, 9h rest ending 22:00 (inside 24h). 3h + 9h is a regular daily rest; the next 24h period starts at 22:00.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "3h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "work",
+        "1h"
+      ],
+      [
+        "rest",
+        "9h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [],
+    "daily_periods": [
+      {
+        "rest_type": "split",
+        "rest_hours": 9.0
+      },
+      {
+        "start": "2025-01-06T22:00:00Z",
+        "rest_type": "regular"
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "s39_no_lead_rest",
+  "title": "Data starting with driving (no weekly rest reference)",
+  "legal_basis": [
+    "Art. 8(6)"
+  ],
+  "derivation": "Data starts Wed 06:00 with driving. The analysis starts there; with no known weekly rest the six-24h-period deadline is unknown (null).",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-08T06:00:00Z",
+    "sequence": [
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [],
+    "remaining": {
+      "weekly_rest_latest_start": null
+    }
+  }
+}

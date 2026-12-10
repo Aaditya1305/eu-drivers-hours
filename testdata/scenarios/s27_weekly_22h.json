@@ -1,0 +1,82 @@
+{
+  "id": "s27_weekly_22h",
+  "title": "Declared weekly rest of only 22h",
+  "legal_basis": [
+    "Art. 8(6)",
+    "Annex III D13"
+  ],
+  "derivation": "After the previous regular weekly rest, a rest of 22h explicitly declared as weekly rest ('weekly': true). Reduction allowed but below 24h: 22h <= 22h < 24h -> D13 MI. Compensation of 23h is still pending at the end of the data.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "4h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "16h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      {
+        "type": "rest",
+        "duration": "22h",
+        "weekly": true
+      },
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "weekly_rest",
+        "annex_iii": "D13",
+        "severity": "MI",
+        "measured_hours": 22.0
+      }
+    ],
+    "compensations": [
+      {
+        "status": "pending",
+        "deficit_hours": 23.0
+      }
+    ]
+  }
+}

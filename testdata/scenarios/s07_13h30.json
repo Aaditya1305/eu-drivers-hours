@@ -1,0 +1,83 @@
+{
+  "id": "s07_13h30",
+  "title": "13h30 after both extensions used",
+  "legal_basis": [
+    "Art. 6(1)",
+    "Annex III B4"
+  ],
+  "derivation": "Mon and Tue 10h each (extensions used). Wed: 3 x 4h30 = 13h30 with 45 min breaks, then 9h reduced daily rest (first reduction, allowed). 13h30 >= 9h + 50% -> B4 MSI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 2,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "1h"
+          ],
+          [
+            "rest",
+            "12h30m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "9h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_driving",
+        "annex_iii": "B4",
+        "severity": "MSI",
+        "measured_hours": 13.5
+      }
+    ]
+  }
+}

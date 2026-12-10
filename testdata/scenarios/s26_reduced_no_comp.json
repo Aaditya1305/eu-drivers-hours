@@ -1,0 +1,109 @@
+{
+  "id": "s26_reduced_no_comp",
+  "title": "Reduced weekly rest never compensated",
+  "legal_basis": [
+    "Art. 8(6b)",
+    "Art. 8(7)"
+  ],
+  "derivation": "Reduced weekly rest of 30h ending Sat 11 Jan (week of 6 Jan). Later rests: daily rests of 16h15 (5h15 above 11h) and weekly rests of exactly 45h - no single block carries the 15h deficit before the end of the third following week (Mon 3 Feb 00:00). Data runs to 5 Feb -> infringement of Art. 8(6b); this case is not categorised in Annex III, so severity is null.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "4h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "16h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "30h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          {
+            "repeat": 4,
+            "sequence": [
+              [
+                "driving",
+                "4h"
+              ],
+              [
+                "rest",
+                "45m"
+              ],
+              [
+                "driving",
+                "3h"
+              ],
+              [
+                "rest",
+                "16h15m"
+              ]
+            ]
+          },
+          [
+            "driving",
+            "4h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45h"
+          ]
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "weekly_rest_compensation",
+        "annex_iii": null,
+        "severity": null,
+        "measured_hours": 15.0
+      }
+    ]
+  }
+}

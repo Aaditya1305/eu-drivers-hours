@@ -1,0 +1,138 @@
+{
+  "id": "s10_fortnight_92h",
+  "title": "92h in two consecutive weeks",
+  "legal_basis": [
+    "Art. 6(3)",
+    "Annex III B13"
+  ],
+  "derivation": "Week 1 (from Mon 6 Jan): 10+10+9+9+9+9 = 56h (limit reached, not exceeded), weekly rest Sat 09:45 - Mon 06:45 (45h). Week 2: four 9h days = 36h, weekly rest from Thu 16:30. Weeks 1+2 = 92h: 90h < 92h < 100h -> B13 MI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 2,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "1h"
+          ],
+          [
+            "rest",
+            "12h30m"
+          ]
+        ]
+      },
+      {
+        "repeat": 3,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "14h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45h"
+      ],
+      {
+        "repeat": 3,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "14h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "fortnightly_driving",
+        "annex_iii": "B13",
+        "severity": "MI",
+        "measured_hours": 92.0
+      }
+    ],
+    "weekly_driving_hours": {
+      "2024-12-30T00:00:00Z": 0.0,
+      "2025-01-06T00:00:00Z": 56.0,
+      "2025-01-13T00:00:00Z": 36.0
+    }
+  }
+}

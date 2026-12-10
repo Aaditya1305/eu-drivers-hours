@@ -1,0 +1,127 @@
+{
+  "id": "s31_monday_midnight",
+  "title": "Driving day crossing Monday 00:00",
+  "legal_basis": [
+    "Art. 4(i)",
+    "Art. 6(1)",
+    "Art. 6(2)",
+    "Annex III B1"
+  ],
+  "derivation": "Week 1: 10+10+9+9+9 = 47h, weekly rest Fri 09:45 - Sun 21:00. Then 3h driving Sun 21:00-24:00 and 6h30 on Monday (9h30 in one daily period). Weekly totals split at Monday 00:00 UTC: 50h and 6h30. The day is assigned to the week of its first driving (assumption A4), where both extensions were used -> B1 MI 9h30.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 2,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "1h"
+          ],
+          [
+            "rest",
+            "12h30m"
+          ]
+        ]
+      },
+      {
+        "repeat": 2,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "14h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "59h15m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "2h"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_driving",
+        "annex_iii": "B1",
+        "severity": "MI",
+        "measured_hours": 9.5
+      }
+    ],
+    "weekly_driving_hours": {
+      "2024-12-30T00:00:00Z": 0.0,
+      "2025-01-06T00:00:00Z": 50.0,
+      "2025-01-13T00:00:00Z": 6.5
+    }
+  }
+}

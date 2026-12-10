@@ -1,0 +1,55 @@
+{
+  "id": "s16_avail_not_break",
+  "title": "Availability does not count as break",
+  "legal_basis": [
+    "Art. 4(d)",
+    "Art. 7",
+    "Annex III C2"
+  ],
+  "derivation": "4h driving, 45 min availability, 1h driving, 45 min break: driving period 5h -> C2 SI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "availability",
+        "45m"
+      ],
+      [
+        "driving",
+        "1h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "break",
+        "annex_iii": "C2",
+        "severity": "SI",
+        "measured_hours": 5.0
+      }
+    ]
+  }
+}

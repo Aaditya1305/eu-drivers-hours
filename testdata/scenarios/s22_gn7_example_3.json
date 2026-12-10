@@ -1,0 +1,93 @@
+{
+  "id": "s22_gn7_example_3",
+  "title": "GN7 example 3: rest straddling 24:00 reaching 11h",
+  "legal_basis": [
+    "Art. 8(2)",
+    "Guidance Note 7 example 3",
+    "Annex III D4"
+  ],
+  "derivation": "Modelled on Commission Guidance Note 7, example 3: activities from 00:00 to 16:00, then rest 16:00-03:00 (8h before 24:00, 3h after). Only 8h of rest falls in the 24h period -> one daily rest infringement (8h, reduced allowed: D4 MI). The rest reaches its minimum duration after 24:00, so the next 24h period starts at 03:00 as stated in GN7.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "2h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "work",
+        "4h"
+      ],
+      [
+        "driving",
+        "2h"
+      ],
+      [
+        "rest",
+        "1h"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "work",
+        "2h"
+      ],
+      [
+        "availability",
+        "45m"
+      ],
+      [
+        "rest",
+        "11h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_rest",
+        "annex_iii": "D4",
+        "severity": "MI",
+        "measured_hours": 8.0
+      }
+    ],
+    "daily_periods": [
+      {
+        "start": "2025-01-06T00:00:00Z",
+        "rest_type": "insufficient"
+      },
+      {
+        "start": "2025-01-07T03:00:00Z",
+        "rest_type": "regular"
+      }
+    ]
+  }
+}

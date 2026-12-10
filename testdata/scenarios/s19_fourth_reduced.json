@@ -1,0 +1,59 @@
+{
+  "id": "s19_fourth_reduced",
+  "title": "Fourth reduced daily rest between weekly rests",
+  "legal_basis": [
+    "Art. 8(4)",
+    "Annex III D2"
+  ],
+  "derivation": "Four periods of 9h45 duty + 9h30 rest. The first three 9h30 rests are allowed reduced rests; the fourth is not allowed (max 3, Art. 8(4)), so it is measured against 11h: 8h30 <= 9h30 < 10h -> D2 SI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "9h30m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_rest",
+        "annex_iii": "D2",
+        "severity": "SI",
+        "measured_hours": 9.5
+      }
+    ]
+  }
+}

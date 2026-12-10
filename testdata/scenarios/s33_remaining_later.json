@@ -1,0 +1,44 @@
+{
+  "id": "s33_remaining_later",
+  "title": "remaining() at a later time (gap treated as rest)",
+  "legal_basis": [
+    "Art. 8(2)",
+    "Art. 8(4)"
+  ],
+  "derivation": "9h driving ending Mon 09:45; now = Mon 19:45, so 10h of rest have been taken: a reduced daily rest (first of three). New day: 0h driven, 10h allowed, 2 reductions left, full break allowance 4h30.",
+  "options": {},
+  "now": "2025-01-06T19:45:00Z",
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [],
+    "remaining": {
+      "daily_driving_hours": 0.0,
+      "daily_left_hours": 10.0,
+      "reduced_daily_rests_left": 2,
+      "weekly_driving_hours": 9.0,
+      "driving_until_break_hours": 4.5,
+      "break_needed_minutes": 45,
+      "daily_rest_latest_start": null
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "id": "s15_work_not_break",
+  "title": "Other work does not interrupt the driving period",
+  "legal_basis": [
+    "Art. 4(d)",
+    "Art. 7",
+    "Annex III C2"
+  ],
+  "derivation": "3h driving, 1h other work, 2h driving, then 45 min break. A break excludes other work (Art. 4(d)), so the driving period is 5h: C2 SI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "work",
+        "1h"
+      ],
+      [
+        "driving",
+        "2h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "break",
+        "annex_iii": "C2",
+        "severity": "SI",
+        "measured_hours": 5.0
+      }
+    ]
+  }
+}

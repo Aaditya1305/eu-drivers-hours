@@ -1,0 +1,27 @@
+{
+  "id": "s34_overlap_rejected",
+  "title": "Overlapping activities are rejected",
+  "legal_basis": [
+    "input validation"
+  ],
+  "derivation": "Driving 06:00-10:00 overlaps rest 09:30-11:00 -> validation error.",
+  "options": {},
+  "now": null,
+  "input": {
+    "activities": [
+      {
+        "start": "2025-01-06T06:00:00Z",
+        "end": "2025-01-06T10:00:00Z",
+        "type": "driving"
+      },
+      {
+        "start": "2025-01-06T09:30:00Z",
+        "end": "2025-01-06T11:00:00Z",
+        "type": "rest"
+      }
+    ]
+  },
+  "expected": {
+    "error": "overlap"
+  }
+}

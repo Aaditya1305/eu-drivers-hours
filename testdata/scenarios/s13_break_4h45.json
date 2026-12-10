@@ -1,0 +1,46 @@
+{
+  "id": "s13_break_4h45",
+  "title": "Driving 4h45 before the break",
+  "legal_basis": [
+    "Art. 7",
+    "Annex III C1"
+  ],
+  "derivation": "4h45 driving then 45 min break: 4h30 < 4h45 < 5h -> C1 MI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h45m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "break",
+        "annex_iii": "C1",
+        "severity": "MI",
+        "measured_hours": 4.75
+      }
+    ]
+  }
+}

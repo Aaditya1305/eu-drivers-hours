@@ -1,0 +1,54 @@
+{
+  "id": "s04_extended_10h30",
+  "title": "Extended day of 10h30",
+  "legal_basis": [
+    "Art. 6(1)",
+    "Annex III B5"
+  ],
+  "derivation": "Driving 4h30+4h30+1h30 = 10h30, extension available: 10h < 10h30 < 11h -> B5 MI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "1h30m"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_driving",
+        "annex_iii": "B5",
+        "severity": "MI",
+        "measured_hours": 10.5
+      }
+    ]
+  }
+}

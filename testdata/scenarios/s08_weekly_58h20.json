@@ -1,0 +1,74 @@
+{
+  "id": "s08_weekly_58h20",
+  "title": "Seven days of 8h20 in one week",
+  "legal_basis": [
+    "Art. 6(2)",
+    "Art. 8(6) 2nd subpara",
+    "Annex III B9, D20"
+  ],
+  "derivation": "Weekly rest ends Mon 00:00. Seven 24h days Mon-Sun with 8h20 driving (4h20 + 45 min + 4h) = 58h20 in the week: 56h < 58h20 < 60h -> B9 MI. The next weekly rest starts Sun 09:05, 9h05 after the end of six 24h periods (Sun 00:00): 3h <= 9h05 < 12h -> D20 SI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 6,
+        "sequence": [
+          [
+            "driving",
+            "4h20m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h"
+          ],
+          [
+            "rest",
+            "14h55m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "4h20m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "45h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "weekly_driving",
+        "annex_iii": "B9",
+        "severity": "MI",
+        "measured_hours": 58.3333
+      },
+      {
+        "rule": "weekly_rest_interval",
+        "annex_iii": "D20",
+        "severity": "SI",
+        "measured_hours": 9.0833
+      }
+    ]
+  }
+}

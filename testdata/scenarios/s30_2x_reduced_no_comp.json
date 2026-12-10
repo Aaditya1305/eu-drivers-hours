@@ -1,0 +1,143 @@
+{
+  "id": "s30_2x_reduced_no_comp",
+  "title": "Two consecutive reduced weekly rests, compensation missing",
+  "legal_basis": [
+    "Art. 8(6b) 2nd subpara",
+    "Annex III D22"
+  ],
+  "derivation": "As s29 but the next weekly rest is only 50h: 5h attached instead of the required 30h -> D22 VSI.",
+  "options": {
+    "international_goods": true
+  },
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "17h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "30h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "17h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "30h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "17h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "50h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "consecutive_reduced_compensation",
+        "annex_iii": "D22",
+        "severity": "VSI",
+        "measured_hours": 5.0
+      }
+    ]
+  }
+}

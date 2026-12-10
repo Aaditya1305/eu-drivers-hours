@@ -1,0 +1,54 @@
+{
+  "id": "s06_extended_12h",
+  "title": "Extended day of 12h",
+  "legal_basis": [
+    "Art. 6(1)",
+    "Annex III B7"
+  ],
+  "derivation": "Driving 4h30+4h30+3h = 12h: 12h <= 12h < 15h -> B7 VSI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_driving",
+        "annex_iii": "B7",
+        "severity": "VSI",
+        "measured_hours": 12.0
+      }
+    ]
+  }
+}

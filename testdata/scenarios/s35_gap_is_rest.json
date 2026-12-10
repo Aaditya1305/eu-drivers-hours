@@ -1,0 +1,29 @@
+{
+  "id": "s35_gap_is_rest",
+  "title": "Gap between activities treated as rest",
+  "legal_basis": [
+    "input validation",
+    "Art. 7"
+  ],
+  "derivation": "Driving 06:00-10:30, nothing recorded 10:30-11:15, driving 11:15-15:45. With the default gap policy the 45 min gap is rest, so it is a valid break; one warning.",
+  "options": {},
+  "now": null,
+  "input": {
+    "activities": [
+      {
+        "start": "2025-01-06T06:00:00Z",
+        "end": "2025-01-06T10:30:00Z",
+        "type": "driving"
+      },
+      {
+        "start": "2025-01-06T11:15:00Z",
+        "end": "2025-01-06T15:45:00Z",
+        "type": "driving"
+      }
+    ]
+  },
+  "expected": {
+    "infringements": [],
+    "warnings": 1
+  }
+}

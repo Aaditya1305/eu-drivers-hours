@@ -1,0 +1,112 @@
+{
+  "id": "s28_2x_reduced_nat",
+  "title": "Two consecutive reduced weekly rests without derogation",
+  "legal_basis": [
+    "Art. 8(6)",
+    "Annex III D18"
+  ],
+  "derivation": "Two 30h weekly rests in a row. Without the international-goods derogation, two consecutive weeks need at least one regular weekly rest, so the second must be >= 45h: 30h < 36h -> D18 VSI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "4h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "16h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "30h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "4h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "16h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "30h"
+      ],
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "weekly_rest",
+        "annex_iii": "D18",
+        "severity": "VSI",
+        "measured_hours": 30.0
+      }
+    ]
+  }
+}

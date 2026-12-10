@@ -1,0 +1,54 @@
+{
+  "id": "s05_extended_11h30",
+  "title": "Extended day of 11h30",
+  "legal_basis": [
+    "Art. 6(1)",
+    "Annex III B6"
+  ],
+  "derivation": "Driving 4h30+4h30+2h30 = 11h30: 11h <= 11h30 < 12h -> B6 SI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "2h30m"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_driving",
+        "annex_iii": "B6",
+        "severity": "SI",
+        "measured_hours": 11.5
+      }
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "id": "s24_six_periods_2h",
+  "title": "Weekly rest 2h late",
+  "legal_basis": [
+    "Art. 8(6) 2nd subpara",
+    "Annex III D19"
+  ],
+  "derivation": "Weekly rest ends Mon 00:00; six 24h days; a 2h drive on Sunday 00:00-02:00; weekly rest starts Sun 02:00 = 2h after the end of six 24h periods: < 3h -> D19 MI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 6,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h"
+          ],
+          [
+            "rest",
+            "14h45m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "2h"
+      ],
+      [
+        "rest",
+        "45h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "weekly_rest_interval",
+        "annex_iii": "D19",
+        "severity": "MI",
+        "measured_hours": 2.0
+      }
+    ]
+  }
+}

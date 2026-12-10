@@ -1,0 +1,59 @@
+{
+  "id": "s03_third_extension",
+  "title": "Third day over 9h in one week",
+  "legal_basis": [
+    "Art. 6(1)",
+    "Dir 2006/22 Annex III B1"
+  ],
+  "derivation": "Mon, Tue, Wed each 9h30 driving (24h cycles, 13h rest). Mon and Tue use the two extensions; Wed exceeds 9h with no extension left: 9h < 9h30 < 10h -> B1 MI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 3,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "30m"
+          ],
+          [
+            "rest",
+            "13h"
+          ]
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_driving",
+        "annex_iii": "B1",
+        "severity": "MI",
+        "measured_hours": 9.5
+      }
+    ]
+  }
+}

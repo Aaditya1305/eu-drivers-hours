@@ -1,0 +1,46 @@
+{
+  "id": "s14_break_6h",
+  "title": "Driving 6h before the break",
+  "legal_basis": [
+    "Art. 7",
+    "Annex III C3"
+  ],
+  "derivation": "6h driving then 45 min break: 6h <= 6h -> C3 VSI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "6h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "break",
+        "annex_iii": "C3",
+        "severity": "VSI",
+        "measured_hours": 6.0
+      }
+    ]
+  }
+}

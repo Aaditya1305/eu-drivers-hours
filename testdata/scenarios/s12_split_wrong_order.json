@@ -1,0 +1,62 @@
+{
+  "id": "s12_split_wrong_order",
+  "title": "Break split 30 then 15 minutes",
+  "legal_basis": [
+    "Art. 7",
+    "Annex III C2"
+  ],
+  "derivation": "2h driving, 30 min break (counts only as a first part), 2h30 driving, 15 min (cannot be the 30 min second part), 1h driving, 45 min break. Driving before a qualifying break = 2h+2h30+1h = 5h30: 5h <= 5h30 < 6h -> C2 SI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "2h"
+      ],
+      [
+        "rest",
+        "30m"
+      ],
+      [
+        "driving",
+        "2h30m"
+      ],
+      [
+        "rest",
+        "15m"
+      ],
+      [
+        "driving",
+        "1h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "break",
+        "annex_iii": "C2",
+        "severity": "SI",
+        "measured_hours": 5.5
+      }
+    ]
+  }
+}

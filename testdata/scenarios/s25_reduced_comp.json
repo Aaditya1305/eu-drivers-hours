@@ -1,0 +1,104 @@
+{
+  "id": "s25_reduced_comp",
+  "title": "Reduced weekly rest compensated with the next weekly rest",
+  "legal_basis": [
+    "Art. 8(6)",
+    "Art. 8(6b)",
+    "Art. 8(7)"
+  ],
+  "derivation": "Regular weekly rest, then Mon-Fri work, reduced weekly rest of 30h (Fri 07:45 - Sat 13:45; previous one regular, so allowed). Deficit 15h. The next weekly rest of 60h (Thu 16 Jan) carries 15h above 45h, en bloc, before the end of the third week following -> compensated, no infringement.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "4h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "16h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "30h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "4h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "16h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "60h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [],
+    "compensations": [
+      {
+        "status": "compensated",
+        "deficit_hours": 15.0
+      }
+    ]
+  }
+}

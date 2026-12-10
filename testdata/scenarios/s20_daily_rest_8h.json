@@ -1,0 +1,77 @@
+{
+  "id": "s20_daily_rest_8h",
+  "title": "Only 8h daily rest in 24h",
+  "legal_basis": [
+    "Art. 8(2)",
+    "Guidance Note 7",
+    "Annex III D4"
+  ],
+  "derivation": "11h45 duty (00:00-11:45), 8h rest (11:45-19:45), then driving across Mon 24:00. No rest of >= 9h within Mon 00:00-24:00; longest rest 8h, reduction still allowed: 8h <= 8h < 9h -> D4 MI. Per GN7 the next 24h period starts at 24:00 (the instant falls in driving). Driving days are separated at the 8h rest (assumption A3), so both days have 9h driving.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "work",
+        "2h"
+      ],
+      [
+        "rest",
+        "8h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_rest",
+        "annex_iii": "D4",
+        "severity": "MI",
+        "measured_hours": 8.0
+      }
+    ],
+    "daily_periods": [
+      {
+        "driving_hours": 9.0,
+        "rest_type": "insufficient"
+      },
+      {
+        "driving_hours": 9.0,
+        "rest_type": "regular"
+      }
+    ]
+  }
+}

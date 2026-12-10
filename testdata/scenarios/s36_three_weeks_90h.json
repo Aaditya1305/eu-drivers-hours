@@ -1,0 +1,66 @@
+{
+  "id": "s36_three_weeks_90h",
+  "title": "Three compliant weeks, 90h per fortnight",
+  "legal_basis": [
+    "Art. 6(2)",
+    "Art. 6(3)",
+    "Art. 8(6)"
+  ],
+  "derivation": "Three weeks of Mon-Fri 9h driving (45h/week) and weekly rest Fri 09:45 - Mon 00:00 (62h15). Each fortnight is exactly 90h (limit, not exceeded) -> no infringement.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 3,
+        "sequence": [
+          {
+            "repeat": 4,
+            "sequence": [
+              [
+                "driving",
+                "4h30m"
+              ],
+              [
+                "rest",
+                "45m"
+              ],
+              [
+                "driving",
+                "4h30m"
+              ],
+              [
+                "rest",
+                "14h15m"
+              ]
+            ]
+          },
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "62h15m"
+          ]
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "infringements": []
+  }
+}

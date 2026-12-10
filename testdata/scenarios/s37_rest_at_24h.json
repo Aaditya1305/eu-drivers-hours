@@ -1,0 +1,75 @@
+{
+  "id": "s37_rest_at_24h",
+  "title": "11h rest ending exactly at 24h, then a late rest",
+  "legal_basis": [
+    "Art. 8(2)"
+  ],
+  "derivation": "Day 1: 13h duty, 11h rest ending exactly 24h after the previous rest -> regular. Day 2: 13h15 duty, 11h rest of which only 10h45 lies within the 24h period -> counted as a reduced daily rest (Art. 8(2) 2nd subpara), allowed. 2 reductions left.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "work",
+        "3h15m"
+      ],
+      [
+        "rest",
+        "11h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "work",
+        "3h30m"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [],
+    "daily_periods": [
+      {
+        "rest_type": "regular",
+        "rest_hours": 11.0
+      },
+      {
+        "rest_type": "reduced",
+        "rest_hours": 10.75
+      }
+    ],
+    "remaining": {
+      "reduced_daily_rests_left": 2
+    }
+  }
+}

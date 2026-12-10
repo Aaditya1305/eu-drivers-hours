@@ -1,0 +1,59 @@
+{
+  "id": "s38_third_10h_day",
+  "title": "Third 10h day in one week",
+  "legal_basis": [
+    "Art. 6(1)",
+    "Annex III B2"
+  ],
+  "derivation": "Three days of exactly 10h driving: the third has no extension left; 10h <= 10h < 11h -> B2 SI.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 3,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "1h"
+          ],
+          [
+            "rest",
+            "12h30m"
+          ]
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_driving",
+        "annex_iii": "B2",
+        "severity": "SI",
+        "measured_hours": 10.0
+      }
+    ]
+  }
+}

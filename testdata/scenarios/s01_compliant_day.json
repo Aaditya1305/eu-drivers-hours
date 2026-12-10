@@ -1,0 +1,44 @@
+{
+  "id": "s01_compliant_day",
+  "title": "One compliant day",
+  "legal_basis": [
+    "Art. 6(1)",
+    "Art. 7",
+    "Art. 8(2)"
+  ],
+  "derivation": "Weekly rest ends Mon 00:00. 4h30 driving, 45 min break, 4h30 driving, 30 min work, 11h rest. Daily driving 9h (= limit, not exceeded), driving period 4h30 (= limit), regular daily rest 11h inside 24h.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "work",
+        "30m"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": []
+  }
+}

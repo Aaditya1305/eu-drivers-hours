@@ -1,0 +1,95 @@
+{
+  "id": "s23_gn7_example_2",
+  "title": "GN7 example 2: 7h rest straddling 24:00",
+  "legal_basis": [
+    "Art. 8(2)",
+    "Guidance Note 7 example 2",
+    "Annex III D6"
+  ],
+  "derivation": "Modelled on GN7 example 2: activities 00:00-20:00, rest 20:00-03:00 (7h in total, 4h before 24:00). No qualifying rest in the first 24h period; the longest rest portion is 4h: < 7h -> D6 VSI. The straddling rest never reaches 9h, so the next 24h period starts at 24:00 (GN7). That period contains the 3h tail and a later 11h rest -> regular.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "work",
+        "4h30m"
+      ],
+      [
+        "driving",
+        "2h"
+      ],
+      [
+        "rest",
+        "1h"
+      ],
+      [
+        "work",
+        "3h"
+      ],
+      [
+        "rest",
+        "7h"
+      ],
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h"
+      ],
+      [
+        "rest",
+        "11h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_rest",
+        "annex_iii": "D6",
+        "severity": "VSI",
+        "measured_hours": 4.0
+      }
+    ],
+    "daily_periods": [
+      {
+        "start": "2025-01-06T00:00:00Z",
+        "driving_hours": 10.0,
+        "rest_type": "insufficient"
+      },
+      {
+        "start": "2025-01-07T03:00:00Z",
+        "driving_hours": 8.0,
+        "rest_type": "regular"
+      }
+    ]
+  }
+}
