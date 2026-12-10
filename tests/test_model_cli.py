@@ -63,9 +63,7 @@ def test_zero_length_rejected() -> None:
 
 
 def test_report_json_roundtrip() -> None:
-    sc = json.loads(
-        (ROOT / "testdata/scenarios/s12_split_wrong_order.json").read_text("utf-8")
-    )
+    sc = json.loads((ROOT / "testdata/scenarios/s12_split_wrong_order.json").read_text("utf-8"))
     from eu_drivers_hours.model import activities_from_obj
 
     d = analyze(activities_from_obj(sc["input"])).to_dict()
