@@ -3,6 +3,23 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow semantic versioning.
 
+## [0.3.0] - 2026-12-10
+
+### Added
+- Multi-manning (Art. 8(5), Art. 4(o)): `Options(multi_manning=True)` / CLI `--multi-manning`
+  replaces the 24-hour daily rest rules by "a new daily rest of at least 9h within 30h of the
+  end of a daily or weekly rest". Shortfalls are classified as Annex III D10-D12 (8h-9h MI,
+  7h-8h SI, under 7h VSI); 9h-11h rests are reported with `rest_type` `multi_manning` and do
+  not consume the three reductions of Art. 8(4). `remaining()` gives the latest daily rest
+  start as period start + 30h - 9h. New example `examples/multi_manning.json`, scenarios
+  s44-s46.
+- Four-week condition for two consecutive reduced weekly rests (Art. 8(6) 3rd subpara):
+  with `--international`, every four-calendar-week window inside the data that overlaps a
+  consecutive reduced pair must contain at least four weekly rests, two of them regular
+  (rest counting per Art. 8(9)). Failures are reported as `four_week_weekly_rests` without
+  severity (not categorised in Annex III). Scenario s47.
+- Fuzz tests cover all combinations of `international_goods` and `multi_manning`.
+
 ## [0.2.1] - 2026-12-10
 
 ### Fixed

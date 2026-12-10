@@ -95,3 +95,7 @@ corrected during development because the first hand calculation was wrong, not t
 | `s41_ferry_reduced_not_interruptible` | Ferry: net rest below 11h is not merged (a reduced daily rest cannot be interrupted) | Art. 9(1); Guidance Note 6 | B6 SI (11h), D9 VSI (5.5h) |
 | `s42_ferry_third_interruption` | Ferry: third interruption not merged | Art. 9(1) | none |
 | `s43_ferry_over_one_hour` | Ferry: interruptions over 1h in total not merged | Art. 9(1) | none |
+| `s44_multi_manning_ok` | Multi-manning: 9h daily rests within 30h, remaining() deadline | Art. 4(o); Art. 8(5); Art. 7 4th subpara | none |
+| `s45_multi_manning_without_option` | The s44 timeline checked as a single driver | Art. 8(2); Art. 8(4); Guidance Note 7; Annex III D6, D3 | 3 x D6 VSI (3h), D3 VSI (3h) |
+| `s46_multi_manning_short_rest` | Multi-manning: only 8h rest within 30h | Art. 8(5); Annex III D10 | D10 MI (8h) |
+| `s47_four_week_condition` | International: R R G R R G leaves a four-week window with one regular weekly rest | Art. 8(6) 3rd subpara; Art. 8(9) | four_week_weekly_rests n/c |

@@ -51,8 +51,8 @@ def _random_activities(rng: random.Random) -> list[Activity]:
 def test_random_timelines_never_crash(seed: int) -> None:
     rng = random.Random(seed)
     acts = _random_activities(rng)
-    for international in (False, True):
-        rep = analyze(acts, _opts(international))
+    for international, multi in ((False, False), (True, False), (False, True), (True, True)):
+        rep = analyze(acts, _opts(international, multi))
         assert rep.infringements == sorted(rep.infringements, key=lambda x: (x.start, x.rule))
         for i in rep.infringements:
             assert i.start <= i.end
@@ -63,14 +63,16 @@ def test_random_timelines_never_crash(seed: int) -> None:
     for now in (end, mid, end + timedelta(hours=30)):
         rem = remaining(acts, now=now)
         assert rem.driving_left_hours >= 0
+        rem_mm = remaining(acts, now=now, options=_opts(True, True))
+        assert rem_mm.daily_left_hours >= 0
         assert rem.daily_left_hours >= 0
         json.dumps(rem.to_dict())
 
 
-def _opts(international: bool):
+def _opts(international: bool, multi_manning: bool = False):
     from eu_drivers_hours import Options
 
-    return Options(international_goods=international)
+    return Options(international_goods=international, multi_manning=multi_manning)
 
 
 def _mutate(rng: random.Random, value: object, depth: int = 0) -> object:

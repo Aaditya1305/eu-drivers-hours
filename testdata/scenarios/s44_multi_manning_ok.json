@@ -1,0 +1,66 @@
+{
+  "id": "s44_multi_manning_ok",
+  "title": "Multi-manning crew: four 30h cycles with 9h daily rests, then a weekly rest",
+  "legal_basis": [
+    "Art. 4(o)",
+    "Art. 8(5)",
+    "Art. 7 4th subpara"
+  ],
+  "derivation": "Lead rest 48h ends Mon 2025-01-06 00:00. Four cycles of 30h: 4h30 driving, 45 min break (taken in the moving vehicle, Art. 7 4th subpara), 4h30 driving, 11h15 availability, 9h rest. Each 9h rest ends exactly 30h after the end of the previous rest, so Art. 8(5) (9h within 30h) is met every time; Art. 8(4) reductions are not consumed (assumption 11). The fourth 9h rest merges with the following 45h weekly rest (54h, starts after 120h <= 144h). Remaining at 2025-01-07T11:00: the open period started at 06:00, so the daily rest must start by 06:00 + 30h - 9h = 2025-01-08T03:00; 4h30 driven.",
+  "options": {
+    "multi_manning": true
+  },
+  "now": "2025-01-07T11:00:00Z",
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "availability",
+            "11h15m"
+          ],
+          [
+            "rest",
+            "9h"
+          ]
+        ]
+      },
+      [
+        "rest",
+        "45h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [],
+    "daily_periods": [
+      {
+        "driving_hours": 9.0,
+        "rest_type": "multi_manning",
+        "rest_hours": 9.0
+      }
+    ],
+    "remaining": {
+      "daily_rest_latest_start": "2025-01-08T03:00:00Z",
+      "daily_driving_hours": 4.5
+    }
+  }
+}

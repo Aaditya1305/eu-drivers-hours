@@ -39,6 +39,10 @@ WEEKLY_REST_REDUCED = 24 * HOUR  # Art. 4(h), 8(6)
 WEEKLY_INTERVAL = 6 * DAY  # Art. 8(6) 2nd subpara
 FERRY_MAX_INTERRUPTIONS = 2  # Art. 9(1)
 FERRY_MAX_TOTAL = 1 * HOUR  # Art. 9(1)
+MULTI_WINDOW = 30 * HOUR  # Art. 8(5)
+MULTI_DAILY_REST = 9 * HOUR  # Art. 8(5)
+FOUR_WEEKS_RESTS = 4  # Art. 8(6) 3rd subpara
+FOUR_WEEKS_REGULAR = 2  # Art. 8(6) 3rd subpara
 
 
 @dataclass(frozen=True)
@@ -49,6 +53,10 @@ class Options:
     """Allow two consecutive reduced weekly rests (Art. 8(6) 3rd subpara)."""
     gap_policy: str = "rest"
     """How gaps between activities are handled: 'rest' or 'error'."""
+    multi_manning: bool = False
+    """The driver is engaged in multi-manning (Art. 4(o)) for the whole timeline: a daily
+    rest of at least 9h is required within 30h of the end of the previous daily or weekly
+    rest (Art. 8(5)) instead of the 24-hour rules of Art. 8(2) and 8(4)."""
 
 
 @dataclass
@@ -83,7 +91,8 @@ class DailyPeriod:
     rest_hours: float
     """Rest counted within the 24-hour reference period."""
     rest_type: str
-    """'regular', 'split', 'reduced', 'insufficient' (no qualifying rest) or 'open'."""
+    """'regular', 'split', 'reduced', 'multi_manning' (9h-11h rest under Art. 8(5)),
+    'insufficient' (no qualifying rest) or 'open'."""
     weekly_rest: bool = False
 
     def to_dict(self) -> dict[str, Any]:
@@ -309,6 +318,57 @@ def _infr(
     return Infringement(rule, article, start, end, measured, limit, code, sev, description, ongoing)
 
 
+def _four_week_condition(
+    report: Report,
+    pairs: list[tuple[datetime, datetime]],
+    data_start: datetime,
+    data_end: datetime,
+) -> None:
+    """Art. 8(6) 3rd subpara: the derogation for two consecutive reduced weekly rests is
+    available only if the driver, in any four consecutive weeks, takes at least four weekly
+    rests, of which at least two are regular.
+
+    Checked for every window of four calendar weeks (Monday 00:00 UTC, Art. 4(i)) that lies
+    completely inside the data and overlaps one of the two consecutive reduced weekly rests.
+    A weekly rest that overlaps the window counts once for that window (Art. 8(9): a weekly
+    rest falling in two weeks may be counted in either week); rests of at least 24h count,
+    and rests of at least 45h count as regular. Annex III does not categorise this rule.
+    """
+    if not pairs:
+        return
+    rests = [w for w in report.weekly_rests if w.hours * HOUR >= WEEKLY_REST_REDUCED]
+    four = timedelta(weeks=4)
+    seen: set[datetime] = set()
+    for first_start, second_end in pairs:
+        wk = week_start(first_start) - timedelta(weeks=3)
+        last = week_start(second_end - timedelta(seconds=1))
+        while wk <= last:
+            w_end = wk + four
+            if wk not in seen and wk >= data_start and w_end <= data_end:
+                seen.add(wk)
+                inside = [w for w in rests if w.start < w_end and w.end > wk]
+                regular = sum(1 for w in inside if w.hours * HOUR >= WEEKLY_REST)
+                if len(inside) < FOUR_WEEKS_RESTS or regular < FOUR_WEEKS_REGULAR:
+                    report.infringements.append(
+                        Infringement(
+                            "four_week_weekly_rests",
+                            "Art. 8(6) 3rd subpara",
+                            wk,
+                            w_end,
+                            None,
+                            None,
+                            None,
+                            None,
+                            f"Two consecutive reduced weekly rests taken, but the four weeks "
+                            f"from {wk:%Y-%m-%d} contain {len(inside)} weekly rest(s), "
+                            f"{regular} regular; at least {FOUR_WEEKS_RESTS} with "
+                            f"{FOUR_WEEKS_REGULAR} regular are required (not categorised in "
+                            "Annex III)",
+                        )
+                    )
+            wk += timedelta(weeks=1)
+
+
 def analyze(activities: Iterable[Activity] | Timeline, options: Options | None = None) -> Report:
     """Check a driver's activity timeline against Regulation (EC) No 561/2006."""
     opts = options or Options()
@@ -327,12 +387,16 @@ def analyze(activities: Iterable[Activity] | Timeline, options: Options | None =
     infr = report.infringements
 
     # ---- daily rest (Art. 8(2), 8(4)) per Guidance Note 7 -----------------------------
+    # In multi-manning, Art. 8(5) replaces the 24h window by 30h and requires 9h (D10-D12);
+    # the GN7 method is applied to the 30h window by analogy (README, assumption 11).
+    multi = opts.multi_manning
+    window = MULTI_WINDOW if multi else DAY
     t0 = lead.end if lead else data_start
     drive_start = t0
     reductions = 0
     j = 0
     while t0 < data_end:
-        w_end = t0 + timedelta(seconds=DAY)
+        w_end = t0 + timedelta(seconds=window)
         while j < len(blocks) and blocks[j].end <= t0:
             j += 1
         cands: list[tuple[Activity, datetime, int]] = []
@@ -352,6 +416,8 @@ def analyze(activities: Iterable[Activity] | Timeline, options: Options | None =
             b_start, b_end, next_t0, rest_b = s, b.end, b.end, b
             if portion >= DAILY_REST:
                 rest_type = "regular"
+            elif multi:
+                rest_type = "multi_manning"
             elif split_before(s):
                 rest_type = "split"
             else:
@@ -376,7 +442,14 @@ def analyze(activities: Iterable[Activity] | Timeline, options: Options | None =
             best = max(cands, key=lambda c: c[2], default=None)
             portion = best[2] if best else 0
             rest_type = "insufficient"
-            if best is not None and split_before(best[1]):
+            article = "Art. 8(5)" if multi else "Art. 8(2)"
+            if multi:
+                group, limit, desc = (
+                    "daily_rest_multi",
+                    9.0,
+                    "Insufficient daily rest in multi-manning (less than 9h within 30h)",
+                )
+            elif best is not None and split_before(best[1]):
                 group, limit, desc = (
                     "daily_rest_split",
                     9.0,
@@ -392,9 +465,7 @@ def analyze(activities: Iterable[Activity] | Timeline, options: Options | None =
                     "Insufficient daily rest (less than 11h; no reduction left)",
                 )
                 reductions += 1
-            infr.append(
-                _infr("daily_rest", "Art. 8(2)", group, t0, w_end, _h(portion), limit, desc)
-            )
+            infr.append(_infr("daily_rest", article, group, t0, w_end, _h(portion), limit, desc))
             # GN7: the next 24h period starts at the end of the 24h period, unless that
             # instant falls within a rest which reaches 9h in total (then: at its end).
             cont = next((c for c, _, _ in cands if c.start < w_end < c.end), None)
@@ -583,6 +654,8 @@ def analyze(activities: Iterable[Activity] | Timeline, options: Options | None =
     consecutive_reduced = 0
     pending_double: tuple[int, list[datetime]] | None = None
     obligations: list[tuple[Activity, int]] = []
+    double_pairs: list[tuple[datetime, datetime]] = []
+    prev_block: Activity | None = None
     weekly_blocks = [b for b in blocks if is_weekly(b)]
     for b in weekly_blocks:
         hours = _h(b.seconds)
@@ -594,6 +667,7 @@ def analyze(activities: Iterable[Activity] | Timeline, options: Options | None =
             )
             prev_end = b.end
             prev_type = "regular" if b.seconds >= WEEKLY_REST else "unknown"
+            prev_block = b
             continue
         if prev_end is not None and b.start > prev_end + timedelta(seconds=WEEKLY_INTERVAL):
             deadline = prev_end + timedelta(seconds=WEEKLY_INTERVAL)
@@ -684,13 +758,16 @@ def analyze(activities: Iterable[Activity] | Timeline, options: Options | None =
                     prev_def = prev_ob[1] if prev_ob else 0
                     starts = [prev_ob[0].start] if prev_ob else []
                     pending_double = (prev_def + deficit, [*starts, b.start])
+                    double_pairs.append((prev_block.start if prev_block else b.start, b.end))
                 else:
                     obligations.append((b, deficit))
             consecutive_reduced += 1
         report.weekly_rests.append(WeeklyRest(b.start, b.end, hours, wtype))
         prev_end = b.end
         prev_type = "reduced" if wtype in ("reduced", "insufficient") else wtype
+        prev_block = b
     report._last_weekly_end = prev_end
+    _four_week_condition(report, double_pairs, data_start, data_end)
 
     # Compensation of single reduced weekly rests: en bloc, attached to a rest of at least
     # 9h, before the end of the third week following the week in question.
@@ -781,9 +858,13 @@ def remaining(
     until_break = max(0, DRIVING_PERIOD - rep._break_acc)
     break_needed = BREAK_SPLIT_2 if rep._break_first_part else BREAK_FULL
     reductions_left = max(0, MAX_REDUCED_DAILY - rep._reductions)
-    rest_needed = DAILY_REST_REDUCED if reductions_left > 0 else DAILY_REST
+    if opts.multi_manning:
+        window, rest_needed = MULTI_WINDOW, MULTI_DAILY_REST
+    else:
+        window = DAY
+        rest_needed = DAILY_REST_REDUCED if reductions_left > 0 else DAILY_REST
     daily_rest_latest = (
-        open_start + timedelta(seconds=DAY - rest_needed) if open_start is not None else None
+        open_start + timedelta(seconds=window - rest_needed) if open_start is not None else None
     )
     weekly_latest = (
         rep._last_weekly_end + timedelta(seconds=WEEKLY_INTERVAL) if rep._last_weekly_end else None

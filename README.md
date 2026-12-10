@@ -10,7 +10,7 @@ class (MSI / VSI / SI / MI per Annex III of Directive 2006/22/EC). A `remaining(
 tells you how much driving is left today, this week and this fortnight, and when the next
 break and rests are due. No runtime dependencies; Python 3.10+.
 
-**Status: alpha (v0.2.0).**
+**Status: alpha (v0.3.0).**
 
 > **Not legal advice.** This is an automated reading of the legal texts with documented
 > assumptions. It can be wrong. Only the competent enforcement authorities and courts decide
@@ -56,7 +56,7 @@ Period 2025-01-04T00:00:00+00:00 - 2025-01-12T08:45:00+00:00: 2 infringement(s)
 
 Exit codes: `0` no infringement, `1` infringements found (`check`), `2` invalid input.
 Options: `--international` (allow two consecutive reduced weekly rests, Art. 8(6) 3rd
-subparagraph), `--gaps error` (reject gaps instead of treating them as rest),
+subparagraph), `--multi-manning` (daily rest of 9h within 30h, Art. 8(5)), `--gaps error` (reject gaps instead of treating them as rest),
 `--details` (print daily periods and weekly rests).
 
 ## Input formats
@@ -87,7 +87,7 @@ from datetime import datetime, timezone
 from eu_drivers_hours import Options, analyze, load_file, remaining
 
 acts = load_file("examples/week.json")
-report = analyze(acts, Options(international_goods=False))
+report = analyze(acts, Options(international_goods=False, multi_manning=False))
 for i in report.infringements:
     print(i.article, i.annex_iii, i.severity, i.measured_hours, i.limit_hours, i.start, i.end)
 
@@ -98,7 +98,7 @@ print(rem.driving_left_hours, rem.driving_until_break_hours, rem.daily_rest_late
 `Report` also exposes `daily_periods`, `weekly_rests`, `weekly_driving_hours`,
 `compensations` and `to_dict()` for JSON output.
 
-## Rules implemented (v0.2.0)
+## Rules implemented (v0.3.0)
 
 | Rule | Article (Reg. 561/2006) | Annex III rows |
 |---|---|---|
@@ -112,13 +112,28 @@ print(rem.driving_left_hours, rem.driving_until_break_hours, rem.daily_rest_late
 | Weekly rest at the latest after six 24h periods | Art. 8(6) 2nd subpara | D19-D21 |
 | Compensation of a reduced weekly rest en bloc, attached to >= 9h rest, before end of the third following week | Art. 8(6b) 1st subpara, 8(7) | not categorised |
 | Two consecutive reduced weekly rests in international goods transport (`--international`) and their compensation before the next weekly rest | Art. 8(6) 3rd subpara, 8(6b) 2nd subpara | D22 |
+| Four-week condition for two consecutive reduced weekly rests: at least 4 weekly rests, 2 of them regular, in any four consecutive weeks (`--international`) | Art. 8(6) 3rd subpara, 8(9) | not categorised |
+| Multi-manning: daily rest of at least 9h within 30h of the end of the previous daily or weekly rest (`--multi-manning`) | Art. 4(o), 8(5) | D10-D12 |
 | Rest on a ferry or train interrupted at most twice by other activities, at most 1h in total (`ferry` flag) | Art. 9(1), Guidance Note 6 | as for the interrupted rest |
 
 `remaining()` returns: driving left now (minimum of daily / weekly / two-week allowance),
 daily driving so far and limit (9h or 10h), extensions left this week, weekly and two-week
 totals, driving until the next break and the break length needed (45 or 30 min), reduced
-daily rests left, latest start of the daily rest and of the weekly rest, and pending
-compensations.
+daily rests left, latest start of the daily rest (30h - 9h after the period start with `multi_manning`) and of
+the weekly rest, and pending compensations.
+
+## Multi-manning (Art. 8(5))
+
+With `--multi-manning` (`Options(multi_manning=True)`) the whole timeline is treated as
+multi-manning in the sense of Art. 4(o) (at least two drivers in the vehicle to do the
+driving). The 24-hour daily rest rules are replaced by Art. 8(5): within 30 hours of the end
+of a daily or weekly rest a new daily rest of at least 9 hours must have been taken. A rest of
+9h to 11h is reported as `multi_manning` in the daily periods, a shortfall as D10-D12. Breaks
+taken in the moving vehicle while the other driver drives (Art. 7 4th subparagraph) must be
+recorded as `rest`/`break`; `availability` (the usual co-driver recording) is not a break. An
+example is in [`examples/multi_manning.json`](examples/multi_manning.json). Timelines that mix
+single-driver and multi-manning days have to be split and checked separately.
+
 
 ## Ferry and train interruptions (Art. 9(1))
 
@@ -195,26 +210,41 @@ Where the text leaves room, the engine uses these documented choices:
     weekly-rest timing starts at the first weekly rest found. A trailing weekly rest under 45h
     that runs to the end of the data is not classified. Periods still open at the end are
     reported as `ongoing` when a limit is already exceeded.
+11. **Multi-manning.** The 9h-within-30h rule of Art. 8(5) is evaluated with the GN7 method
+    (period start, qualifying rest, continuation) on a 30h window. A 9h rest under Art. 8(5)
+    does not count as one of the three reduced daily rests of Art. 8(4), because Art. 8(5)
+    derogates from Art. 8(2) and sets 9h as the required daily rest.
+12. **Four-week condition.** Checked only when two consecutive reduced weekly rests were
+    taken under `--international`, for every window of four calendar weeks that lies
+    completely inside the data and overlaps one of the two rests. A weekly rest of at least
+    24h that overlaps the window counts once for it (Art. 8(9) lets a rest falling in two
+    weeks count in either week); at least 45h counts as regular. Each window is evaluated on
+    its own, so a rest that straddles two windows may count for both (lenient). Annex III
+    does not categorise this rule, so the severity is `null`.
 
-## Limitations / out of scope (v0.2.0)
+## Limitations / out of scope (v0.3.0)
 
-Not implemented: multi-manning (Art. 8(5), Art. 7 4th subpara), Art. 9(2) travel time
+Not implemented: multi-manning for only part of a timeline (the option applies to all of
+it), Art. 9(2) travel time
 to a vehicle, the 12-day derogation and other occasional passenger service rules (Art. 8(6a),
 8(2a), Art. 7 3rd subpara), Art. 12 deviations, national exemptions (Art. 13), AETR, working
-time (Directive 2002/15/EC), place-of-rest rules (Art. 8(8), 8(8a)), the four-week condition
-for consecutive reduced weekly rests, a calendar-week check of "two weekly rests in any two
-consecutive weeks", out-of-scope driving, and parsing of tachograph files (.ddd). Severity
+time (Directive 2002/15/EC), place-of-rest and return-home rules (Art. 8(8), 8(8a)), a
+calendar-week check of "two weekly rests in any two consecutive weeks" (the sequential
+reduced/regular check and the six-24-hour-period check are implemented), out-of-scope driving, and parsing of tachograph files (.ddd). Severity
 values are those of Annex III; national penalty schemes differ.
 
 ## Tested against
 
-* **41 hand-derived scenario fixtures** (`testdata/scenarios/`, derivations in
+* **45 hand-derived scenario fixtures** (`testdata/scenarios/`, derivations in
   [testdata/README.md](testdata/README.md)), including GN7 examples 2 and 3, Monday 00:00
-  boundaries and every severity band (plus band-boundary, ferry and input-validation unit tests): 682 tests pass.
+  boundaries, every severity band, multi-manning (s44-s46) and the four-week condition (s47),
+  plus band-boundary, ferry, multi-manning and input-validation unit tests: 700 tests pass.
 * **Generated multi-week schedules** (`examples/generate_schedule.py`, a planner written
   separately from the engine, shifts crossing Monday 00:00):
   * strict mode, 200 drivers x 8 weeks (1,743 driver-weeks, 90,679 activities): **0
-    infringements reported**, 3.6-12 s on a laptop;
+    infringements reported**, 3.6-12 s on a laptop; v0.3.0 re-run with the default options,
+    `multi_manning=True` and `international_goods=True`: 0 infringements in each case (a
+    timeline compliant with 11h/9h in 24h also meets 9h in 30h);
   * noisy mode with injected violations (200 drivers, 1,426 injections): detected within
     30h of the injection: breaks 881/881, daily driving 284/299, daily rest 216/232, weekly
     rest 8/10, weekly-rest interval 4/4. Spot-checked misses were generator artefacts
@@ -229,7 +259,8 @@ values are those of Annex III; national penalty schemes differ.
   this run only shows the format path and robustness.
 
 * **Robustness:** `tests/test_fuzz.py` runs seeded random timelines (odd lengths, boundary
-  durations, ferry flags), corrupted JSON and CSV through the engine, `remaining()` and the CLI:
+  durations, ferry flags; all four combinations of `international_goods` and `multi_manning`),
+  corrupted JSON and CSV through the engine, `remaining()` and the CLI:
   no crashes, only `ValidationError` / exit code 2 on bad input (550 cases).
 
 There are no official test vectors for Regulation 561/2006; results have not been compared

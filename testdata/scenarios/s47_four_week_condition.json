@@ -1,0 +1,315 @@
+{
+  "id": "s47_four_week_condition",
+  "title": "International: reduced weekly rests R R G R R G break the four-week condition",
+  "legal_basis": [
+    "Art. 8(6) 3rd subpara",
+    "Art. 8(6b) 2nd subpara",
+    "Art. 8(9)",
+    "Art. 4(i)"
+  ],
+  "derivation": "International goods transport, data from Sat 2025-01-04 00:00 (lead rest 48h) to 2025-02-24 02:15. Each working stint is 102h45 (4 days of 6h driving plus a fifth day), then a weekly rest: G1 45h (01-10 06:45), R1 24h (01-16 10:30), R2 24h (01-21 17:15), G2 87h = 45h + 2 x 21h compensation (01-27 00:00), R3 24h (02-03 21:45), R4 24h (02-09 04:30 to 02-10 04:30), G3 87h (02-14 11:15), then 6 working days. Both consecutive pairs are allowed and their compensation precedes the next weekly rest (no D22). Four-week windows (Monday 00:00 UTC, Art. 4(i)) fully inside the data that overlap a pair: from 01-06 (G1 R1 R2 G2: 4 rests, 2 regular, ok); from 01-13 to 02-10 (R1 R2 G2 R3 R4: 5 rests but only 1 regular -> infringement of Art. 8(6) 3rd subpara, not categorised in Annex III); from 01-20 (R2 G2 R3 R4 G3: 2 regular, ok); from 01-27 (G2 R3 R4 G3: ok). The window from 02-03 ends after the data. R4 straddles 02-10 and counts once per window (Art. 8(9)).",
+  "options": {
+    "international_goods": true
+  },
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "17h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "17h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "24h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "17h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "24h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "17h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "87h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "17h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "24h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "17h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "24h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "17h15m"
+          ]
+        ]
+      },
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "3h"
+      ],
+      [
+        "rest",
+        "87h"
+      ],
+      {
+        "repeat": 6,
+        "sequence": [
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "3h"
+          ],
+          [
+            "rest",
+            "17h15m"
+          ]
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "four_week_weekly_rests",
+        "annex_iii": null,
+        "severity": null,
+        "measured_hours": null,
+        "start": "2025-01-13T00:00:00Z"
+      }
+    ]
+  }
+}

@@ -5,7 +5,7 @@
     "Art. 8(6) 3rd subpara",
     "Art. 8(6b) 2nd subpara"
   ],
-  "derivation": "International goods transport, days of 6h driving (fortnights stay below 90h): two consecutive 30h weekly rests are allowed. Deficits 15h + 15h. The next weekly rest is 75h = 45h + 30h compensation attached before it -> no infringement. (The four-week condition is not checked in v0.1.)",
+  "derivation": "International goods transport, days of 6h driving (fortnights stay below 90h): two consecutive 30h weekly rests are allowed. Deficits 15h + 15h. The next weekly rest is 75h = 45h + 30h compensation attached before it -> no infringement. The data covers less than four calendar weeks, so no four-week window (Art. 8(6) 3rd subpara) can be checked.",
   "options": {
     "international_goods": true
   },

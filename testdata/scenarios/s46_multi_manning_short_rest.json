@@ -1,0 +1,120 @@
+{
+  "id": "s46_multi_manning_short_rest",
+  "title": "Multi-manning: 8h daily rest within 30h",
+  "legal_basis": [
+    "Art. 8(5)",
+    "Annex III D10"
+  ],
+  "derivation": "Like s44, but the second cycle has 12h15 availability and an 8h rest (2025-01-08 04:00-12:00). The 30h window from 2025-01-07 06:00 to 2025-01-08 12:00 contains no 9h rest; the longest rest is 8h -> D10 (8h <= x < 9h, MI). The rest ends exactly at the end of the window, so the next window starts there (GN7 by analogy) and the third cycle's 9h rest (merged with the weekly rest) qualifies.",
+  "options": {
+    "multi_manning": true
+  },
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 1,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "availability",
+            "11h15m"
+          ],
+          [
+            "rest",
+            "9h"
+          ]
+        ]
+      },
+      {
+        "repeat": 1,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "availability",
+            "12h15m"
+          ],
+          [
+            "rest",
+            "8h"
+          ]
+        ]
+      },
+      {
+        "repeat": 1,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "availability",
+            "11h15m"
+          ],
+          [
+            "rest",
+            "9h"
+          ]
+        ]
+      },
+      [
+        "rest",
+        "45h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_rest",
+        "annex_iii": "D10",
+        "severity": "MI",
+        "measured_hours": 8.0
+      }
+    ],
+    "daily_periods": [
+      {
+        "rest_type": "multi_manning"
+      },
+      {
+        "rest_type": "insufficient",
+        "rest_hours": 8.0
+      }
+    ]
+  }
+}

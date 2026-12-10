@@ -96,6 +96,12 @@ BANDS: dict[str, tuple[Band, ...]] = {
         _b("D8", 7, True, 8, "SI"),
         _b("D9", -INF, False, 7, "VSI"),
     ),
+    # Art. 8(5): daily rest < 9h in multi-manning
+    "daily_rest_multi": (
+        _b("D10", 8, True, 9, "MI"),
+        _b("D11", 7, True, 8, "SI"),
+        _b("D12", -INF, False, 7, "VSI"),
+    ),
     # Art. 8(6): reduced weekly rest < 24h
     "weekly_rest_24": (
         _b("D13", 22, True, 24, "MI"),

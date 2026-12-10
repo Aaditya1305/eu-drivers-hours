@@ -1,0 +1,38 @@
+{
+  "start": "2025-01-04T00:00:00Z",
+  "sequence": [
+    [
+      "rest",
+      "48h"
+    ],
+    {
+      "repeat": 4,
+      "sequence": [
+        [
+          "driving",
+          "4h30m"
+        ],
+        [
+          "rest",
+          "45m"
+        ],
+        [
+          "driving",
+          "4h30m"
+        ],
+        [
+          "availability",
+          "11h15m"
+        ],
+        [
+          "rest",
+          "9h"
+        ]
+      ]
+    },
+    [
+      "rest",
+      "45h"
+    ]
+  ]
+}

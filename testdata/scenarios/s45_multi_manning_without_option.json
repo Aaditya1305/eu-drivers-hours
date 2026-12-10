@@ -1,0 +1,78 @@
+{
+  "id": "s45_multi_manning_without_option",
+  "title": "Same multi-manning timeline checked as a single driver",
+  "legal_basis": [
+    "Art. 8(2)",
+    "Art. 8(4)",
+    "Guidance Note 7"
+  ],
+  "derivation": "Input of s44 without the multi-manning option. Each 24h period from the end of the previous rest contains only the 45 min break and the first 3h of the 9h rest (21h-24h), so no rest of 9h qualifies: insufficient daily rest measured 3h (< 7h: D6 VSI) for the first three periods (each consumes a reduction); the fourth period has no reduction left (D3 VSI, measured 3h). GN7: each 9h rest straddles the end of the 24h period, so the next period starts at its end.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      {
+        "repeat": 4,
+        "sequence": [
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "rest",
+            "45m"
+          ],
+          [
+            "driving",
+            "4h30m"
+          ],
+          [
+            "availability",
+            "11h15m"
+          ],
+          [
+            "rest",
+            "9h"
+          ]
+        ]
+      },
+      [
+        "rest",
+        "45h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "daily_rest",
+        "annex_iii": "D6",
+        "severity": "VSI",
+        "measured_hours": 3.0
+      },
+      {
+        "rule": "daily_rest",
+        "annex_iii": "D6",
+        "severity": "VSI",
+        "measured_hours": 3.0
+      },
+      {
+        "rule": "daily_rest",
+        "annex_iii": "D6",
+        "severity": "VSI",
+        "measured_hours": 3.0
+      },
+      {
+        "rule": "daily_rest",
+        "annex_iii": "D3",
+        "severity": "VSI",
+        "measured_hours": 3.0
+      }
+    ]
+  }
+}

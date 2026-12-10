@@ -57,6 +57,12 @@ def _parser() -> argparse.ArgumentParser:
             "(Art. 8(6) 3rd subpara)",
         )
         sp.add_argument(
+            "--multi-manning",
+            action="store_true",
+            help="the driver is engaged in multi-manning: daily rest of 9h within 30h "
+            "(Art. 8(5)) instead of the 24h rules",
+        )
+        sp.add_argument(
             "--gaps",
             choices=["rest", "error"],
             default="rest",
@@ -83,7 +89,11 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
-    opts = Options(international_goods=args.international, gap_policy=args.gaps)
+    opts = Options(
+        international_goods=args.international,
+        gap_policy=args.gaps,
+        multi_manning=args.multi_manning,
+    )
     try:
         tl = normalise(load_file(args.file), opts.gap_policy)
         now = parse_time(args.now) if getattr(args, "now", None) else None

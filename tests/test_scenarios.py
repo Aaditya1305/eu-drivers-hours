@@ -44,7 +44,7 @@ def test_scenario(path: Path) -> None:
         for i in rep.infringements
     )
     want = sorted(
-        (e["rule"], e["annex_iii"] or "", e["severity"] or "", round(e["measured_hours"], 2))
+        (e["rule"], e["annex_iii"] or "", e["severity"] or "", round(e["measured_hours"] or 0, 2))
         for e in exp["infringements"]
     )
     assert got == want, f"{sc['id']}: {got} != {want}"
