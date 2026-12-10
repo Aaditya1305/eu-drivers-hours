@@ -3,6 +3,18 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow semantic versioning.
 
+## [0.2.0] - 2026-12-10
+
+### Added
+- Ferry/train interruptions of rest periods (Art. 9(1) of Regulation 561/2006, Commission
+  Guidance Note 6): activities flagged `ferry` (JSON `"ferry": true`, `[type, duration, "ferry"]`,
+  CSV `ferry` column) that interrupt a rest at most twice and for at most one hour in total are
+  folded into that rest. The interruption time is not counted as rest. Every merge adds a report
+  warning (bunk/cabin access and, for regular weekly rests, the 8h journey condition are
+  declarations that cannot be verified). New example `examples/ferry.json`, scenarios s40-s43.
+- Seeded fuzz tests (random timelines, corrupted JSON/CSV, CLI exit codes).
+- `Activity.ferry`, `Activity.gaps`, `Activity.net_between()` and `engine.merge_ferry_interruptions()`.
+
 ## [0.1.1] - 2026-12-10
 
 ### Fixed

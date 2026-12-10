@@ -1,0 +1,77 @@
+{
+  "id": "s40_ferry_daily_regular",
+  "title": "Regular daily rest on a ferry, interrupted twice for 40 min in total",
+  "legal_basis": [
+    "Art. 9(1)",
+    "Guidance Note 6",
+    "Art. 8(2)"
+  ],
+  "derivation": "Lead rest 48h, 9h driving with a 45 min break, 30 min work (to 10:15). Daily rest 10:15-21:55 as a span of 11h40: rests of 5h, 4h40 and 1h20 (11h net) separated by two 20 min ferry interruptions. Two interruptions of 20 min (40 min <= 1h) are merged; net 11h counts as a regular daily rest (GN6: interruptions never reduce the rest), so no infringement. Then 2h driving and a 12h rest.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "work",
+        "30m"
+      ],
+      [
+        "rest",
+        "5h"
+      ],
+      {
+        "type": "work",
+        "duration": "20m",
+        "ferry": true
+      },
+      [
+        "rest",
+        "4h40m"
+      ],
+      {
+        "type": "work",
+        "duration": "20m",
+        "ferry": true
+      },
+      [
+        "rest",
+        "1h20m"
+      ],
+      [
+        "driving",
+        "2h"
+      ],
+      [
+        "rest",
+        "12h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [],
+    "warnings": 1,
+    "daily_periods": [
+      {
+        "driving_hours": 9.0,
+        "rest_type": "regular"
+      }
+    ]
+  }
+}

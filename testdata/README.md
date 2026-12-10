@@ -91,3 +91,7 @@ corrected during development because the first hand calculation was wrong, not t
 | `s37_rest_at_24h` | 11h rest ending exactly at 24h, then a late rest | Art. 8(2) | none |
 | `s38_third_10h_day` | Third 10h day in one week | Art. 6(1); Annex III B2 | B2 SI (10h) |
 | `s39_no_lead_rest` | Data starting with driving (no weekly rest reference) | Art. 8(6) | none |
+| `s40_ferry_daily_regular` | Ferry: regular daily rest interrupted twice (40 min total) | Art. 9(1); Guidance Note 6 | none |
+| `s41_ferry_net_rest_reduced` | Ferry: interruption does not count as rest, rest becomes reduced | Art. 9(1); Guidance Note 6; Art. 8(4) | none |
+| `s42_ferry_third_interruption` | Ferry: third interruption not merged | Art. 9(1); Annex III D4 | D4 MI (8h) |
+| `s43_ferry_over_one_hour` | Ferry: interruptions over 1h in total not merged | Art. 9(1) | none |

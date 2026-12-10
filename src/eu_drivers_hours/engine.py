@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import bisect
 from collections.abc import Iterable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -37,6 +37,8 @@ MAX_REDUCED_DAILY = 3  # Art. 8(4)
 WEEKLY_REST = 45 * HOUR  # Art. 4(h)
 WEEKLY_REST_REDUCED = 24 * HOUR  # Art. 4(h), 8(6)
 WEEKLY_INTERVAL = 6 * DAY  # Art. 8(6) 2nd subpara
+FERRY_MAX_INTERRUPTIONS = 2  # Art. 9(1)
+FERRY_MAX_TOTAL = 1 * HOUR  # Art. 9(1)
 
 
 @dataclass(frozen=True)
@@ -233,6 +235,61 @@ class _DrivingIndex:
         return None
 
 
+def merge_ferry_interruptions(acts: list[Activity]) -> tuple[list[Activity], list[str]]:
+    """Fold ferry/train interruptions (Art. 9(1)) into the rest block they interrupt.
+
+    A rest may be interrupted not more than twice by other activities not exceeding one
+    hour in total. Interruptions are the activities flagged ``ferry`` (work or availability)
+    that lie between two rest activities. Following Guidance Note 6 the interruption time is
+    not counted as rest: the merged block spans the whole period but its duration
+    (``Activity.seconds``) excludes the interruptions. Interruptions beyond the limits, and
+    merged blocks with less than 3h of rest (shorter than any daily rest part), are left
+    as ordinary activities. Returns the new list and informational warnings.
+    """
+    out: list[Activity] = []
+    notes: list[str] = []
+    n = len(acts)
+    i = 0
+    while i < n:
+        a = acts[i]
+        if a.kind != Kind.REST:
+            out.append(a)
+            i += 1
+            continue
+        end, j, total, gaps = a.end, i + 1, 0, []
+        while j < n and acts[j].ferry:
+            k = j
+            while k < n and acts[k].ferry:
+                k += 1
+            if k >= n or acts[k].kind != Kind.REST:
+                break
+            length = int((acts[k - 1].end - acts[j].start).total_seconds())
+            if len(gaps) >= FERRY_MAX_INTERRUPTIONS or total + length > FERRY_MAX_TOTAL:
+                break
+            gaps.append((acts[j].start, acts[k - 1].end))
+            total += length
+            end, j = acts[k].end, k + 1
+        merged = replace(a, end=end, gaps=tuple(gaps), weekly=any(x.weekly for x in acts[i:j]))
+        if gaps and merged.seconds >= SPLIT_FIRST:
+            out.append(merged)
+            note = (
+                f"ferry/train: rest {a.start.isoformat()} - {end.isoformat()} interrupted "
+                f"{len(gaps)}x for {total // MIN} min in total (Art. 9(1)); interruption time not "
+                "counted as rest"
+            )
+            if merged.seconds >= WEEKLY_REST_REDUCED:
+                note += (
+                    "; a regular weekly rest may only be interrupted on a journey scheduled for "
+                    "8h or more with a sleeper cabin (not verified)"
+                )
+            notes.append(note)
+            i = j
+        else:
+            out.append(a)
+            i += 1
+    return out, notes
+
+
 def _infr(
     rule: str,
     article: str,
@@ -254,7 +311,7 @@ def analyze(activities: Iterable[Activity] | Timeline, options: Options | None =
     """Check a driver's activity timeline against Regulation (EC) No 561/2006."""
     opts = options or Options()
     tl = activities if isinstance(activities, Timeline) else normalise(activities, opts.gap_policy)
-    acts = tl.activities
+    acts, ferry_notes = merge_ferry_interruptions(tl.activities)
     idx = _DrivingIndex(acts)
     data_start, data_end = tl.start, tl.end
     blocks = [a for a in acts if a.kind == Kind.REST]
@@ -264,7 +321,7 @@ def analyze(activities: Iterable[Activity] | Timeline, options: Options | None =
     def is_weekly(b: Activity) -> bool:
         return b.weekly or b.seconds >= WEEKLY_REST_REDUCED
 
-    report = Report(tl, [], [], [], {}, [], list(tl.warnings))
+    report = Report(tl, [], [], [], {}, [], [*tl.warnings, *ferry_notes])
     infr = report.infringements
 
     # ---- daily rest (Art. 8(2), 8(4)) per Guidance Note 7 -----------------------------
@@ -281,14 +338,11 @@ def analyze(activities: Iterable[Activity] | Timeline, options: Options | None =
         while k < len(blocks) and blocks[k].start < w_end:
             b = blocks[k]
             s = max(b.start, t0)
-            cands.append((b, s, int((min(b.end, w_end) - s).total_seconds())))
+            cands.append((b, s, b.net_between(s, w_end)))
             k += 1
 
         def split_before(s: datetime, cands: list[tuple[Activity, datetime, int]] = cands) -> bool:
-            return any(
-                c.end <= s and int((c.end - cs).total_seconds()) >= SPLIT_FIRST
-                for c, cs, _ in cands
-            )
+            return any(c.end <= s and c.net_between(cs, c.end) >= SPLIT_FIRST for c, cs, _ in cands)
 
         qual = next((c for c in cands if c[2] >= DAILY_REST_REDUCED), None)
         if qual is not None:
@@ -697,9 +751,7 @@ def remaining(
         if now > tl.end:
             acts.append(Activity(tl.end, now, Kind.REST))
         elif now < tl.end:
-            acts = [
-                Activity(a.start, min(a.end, now), a.kind, a.weekly) for a in acts if a.start < now
-            ]
+            acts = [replace(a, end=min(a.end, now)) for a in acts if a.start < now]
     tl2 = normalise(acts, "rest")
     rep = analyze(tl2, opts)
     as_of = tl2.end

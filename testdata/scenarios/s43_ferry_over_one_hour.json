@@ -1,0 +1,77 @@
+{
+  "id": "s43_ferry_over_one_hour",
+  "title": "Ferry interruptions beyond one hour in total are not merged",
+  "legal_basis": [
+    "Art. 9(1)",
+    "Guidance Note 6",
+    "Art. 8(2)"
+  ],
+  "derivation": "Rest 4h + 40 min interruption + 5h merges to 9h net (reduced daily rest, 9h30+ span). The second 40 min interruption would bring the total to 80 min (> 1h), so it is left as ordinary work and the next 5h rest is a separate block. The first block is a reduced daily rest; with all three rests merged the net rest would be 14h (regular). Then 2h driving and a 12h rest; no infringement.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      [
+        "rest",
+        "48h"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "rest",
+        "45m"
+      ],
+      [
+        "driving",
+        "4h30m"
+      ],
+      [
+        "work",
+        "30m"
+      ],
+      [
+        "rest",
+        "4h"
+      ],
+      {
+        "type": "work",
+        "duration": "40m",
+        "ferry": true
+      },
+      [
+        "rest",
+        "5h"
+      ],
+      {
+        "type": "work",
+        "duration": "40m",
+        "ferry": true
+      },
+      [
+        "rest",
+        "5h"
+      ],
+      [
+        "driving",
+        "2h"
+      ],
+      [
+        "rest",
+        "12h"
+      ]
+    ]
+  },
+  "expected": {
+    "infringements": [],
+    "warnings": 1,
+    "daily_periods": [
+      {
+        "driving_hours": 9.0,
+        "rest_type": "reduced"
+      }
+    ]
+  }
+}

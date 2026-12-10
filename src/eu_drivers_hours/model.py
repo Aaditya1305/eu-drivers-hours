@@ -13,7 +13,7 @@ import io
 import json
 import re
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from enum import Enum
 from pathlib import Path
@@ -62,10 +62,23 @@ class Activity:
     kind: Kind
     weekly: bool = False
     """Explicit declaration that this rest is (intended as) a weekly rest period."""
+    ferry: bool = False
+    """Other work / availability that interrupts a rest on a ferry or train (Art. 9(1))."""
+    gaps: tuple[tuple[datetime, datetime], ...] = ()
+    """Ferry/train interruptions inside a rest block (set by the engine, not by input)."""
 
     @property
     def seconds(self) -> int:
-        return int((self.end - self.start).total_seconds())
+        """Duration in seconds; interruptions inside a rest block (``gaps``) do not count."""
+        return self.net_between(self.start, self.end)
+
+    def net_between(self, start: datetime, end: datetime) -> int:
+        """Seconds of ``[start, end)`` inside this activity, minus its interruptions."""
+        lo, hi = max(start, self.start), min(end, self.end)
+        total = max(0, int((hi - lo).total_seconds()))
+        for g_start, g_end in self.gaps:
+            total -= max(0, int((min(hi, g_end) - max(lo, g_start)).total_seconds()))
+        return total
 
 
 @dataclass
@@ -134,7 +147,9 @@ def _activity_from_dict(item: Any) -> Activity:
         kind = parse_kind(str(item["type"]))
     except KeyError as exc:
         raise ValidationError(f"activity {item!r} is missing field {exc}") from exc
-    return Activity(start, end, kind, bool(item.get("weekly", False)))
+    return Activity(
+        start, end, kind, bool(item.get("weekly", False)), bool(item.get("ferry", False))
+    )
 
 
 def activities_from_sequence(start: str, sequence: Sequence[Any]) -> list[Activity]:
@@ -148,13 +163,16 @@ def activities_from_sequence(start: str, sequence: Sequence[Any]) -> list[Activi
             kind = parse_kind(str(entry["type"]))
             dur = parse_duration(entry["duration"])
             weekly = bool(entry.get("weekly", False))
+            ferry = bool(entry.get("ferry", False))
         elif not isinstance(entry, (list, tuple)) or len(entry) < 2:
             raise ValidationError(f"sequence entry {entry!r} must be [type, duration] or an object")
         else:
             kind = parse_kind(str(entry[0]))
             dur = parse_duration(entry[1])
-            weekly = len(entry) > 2 and entry[2] == "weekly"
-        out.append(Activity(t, t + dur, kind, weekly))
+            flags = entry[2:]
+            weekly = "weekly" in flags
+            ferry = "ferry" in flags
+        out.append(Activity(t, t + dur, kind, weekly, ferry))
         t += dur
     return out
 
@@ -199,7 +217,7 @@ def load_json(text: str) -> list[Activity]:
 
 
 def load_csv(text: str) -> list[Activity]:
-    """CSV with header ``start,end,type`` and optional ``weekly`` column."""
+    """CSV with header ``start,end,type`` and optional ``weekly`` and ``ferry`` columns."""
     reader = csv.DictReader(io.StringIO(text))
     if reader.fieldnames is None or not {"start", "end", "type"} <= {
         f.strip() for f in reader.fieldnames
@@ -211,9 +229,14 @@ def load_csv(text: str) -> list[Activity]:
         if not any(row.values()):
             continue
         weekly = row.get("weekly", "").lower() in {"1", "true", "yes", "y"}
+        ferry = row.get("ferry", "").lower() in {"1", "true", "yes", "y"}
         out.append(
             Activity(
-                parse_time(row["start"]), parse_time(row["end"]), parse_kind(row["type"]), weekly
+                parse_time(row["start"]),
+                parse_time(row["end"]),
+                parse_kind(row["type"]),
+                weekly,
+                ferry,
             )
         )
     return out
@@ -233,7 +256,7 @@ def normalise(activities: Iterable[Activity], gap_policy: str = "rest") -> Timel
     * zero/negative length activities -> error
     * overlapping activities -> error
     * gaps -> filled with rest (``gap_policy='rest'``, default, with a warning) or error
-    * adjacent activities of the same kind are merged
+    * adjacent activities of the same kind (and ferry flag) are merged
     """
     if gap_policy not in {"rest", "error"}:
         raise ValueError("gap_policy must be 'rest' or 'error'")
@@ -243,6 +266,13 @@ def normalise(activities: Iterable[Activity], gap_policy: str = "rest") -> Timel
     warnings: list[str] = []
     out: list[Activity] = []
     for a in items:
+        if a.ferry and a.kind == Kind.DRIVING:
+            warnings.append(
+                f"ferry flag ignored on driving at {a.start.isoformat()} "
+                "(only work and availability can interrupt a rest, Art. 9(1))"
+            )
+        if a.ferry and a.kind not in (Kind.WORK, Kind.AVAILABILITY):
+            a = replace(a, ferry=False)
         if a.end <= a.start:
             raise ValidationError(
                 f"activity {a.kind.value} at {a.start.isoformat()} has no positive duration"
@@ -263,12 +293,12 @@ def normalise(activities: Iterable[Activity], gap_policy: str = "rest") -> Timel
                     f"gap {prev.end.isoformat()} - {a.start.isoformat()} treated as rest"
                 )
                 if prev.kind == Kind.REST:
-                    out[-1] = Activity(prev.start, a.start, Kind.REST, prev.weekly)
+                    out[-1] = replace(prev, end=a.start)
                 else:
                     out.append(Activity(prev.end, a.start, Kind.REST))
                 prev = out[-1]
-            if prev.kind == a.kind:
-                out[-1] = Activity(prev.start, a.end, a.kind, prev.weekly or a.weekly)
+            if prev.kind == a.kind and prev.ferry == a.ferry:
+                out[-1] = Activity(prev.start, a.end, a.kind, prev.weekly or a.weekly, a.ferry)
                 continue
         out.append(a)
     return Timeline(out, warnings)

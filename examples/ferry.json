@@ -1,0 +1,17 @@
+{
+  "start": "2025-01-04T00:00:00Z",
+  "sequence": [
+    ["rest", "48h"],
+    ["driving", "4h30m"],
+    ["rest", "45m"],
+    ["driving", "4h30m"],
+    ["work", "30m"],
+    ["rest", "5h"],
+    {"type": "work", "duration": "20m", "ferry": true},
+    ["rest", "4h40m"],
+    {"type": "work", "duration": "20m", "ferry": true},
+    ["rest", "1h20m"],
+    ["driving", "2h"],
+    ["rest", "12h"]
+  ]
+}

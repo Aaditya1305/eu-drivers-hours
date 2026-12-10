@@ -10,7 +10,7 @@ class (MSI / VSI / SI / MI per Annex III of Directive 2006/22/EC). A `remaining(
 tells you how much driving is left today, this week and this fortnight, and when the next
 break and rests are due. No runtime dependencies; Python 3.10+.
 
-**Status: alpha (v0.1.0).**
+**Status: alpha (v0.2.0).**
 
 > **Not legal advice.** This is an automated reading of the legal texts with documented
 > assumptions. It can be wrong. Only the competent enforcement authorities and courts decide
@@ -68,7 +68,10 @@ UTC. Activity types: `driving`, `work` (other work), `availability`, `rest` (ali
 * JSON object: `{"activities": [...]}` (other keys are ignored)
 * Compact JSON: `{"start": "2025-01-06T00:00:00Z", "sequence": [["driving", "4h30m"], ["rest", "45m"], ...]}`;
   `{"repeat": n, "sequence": [...]}` entries repeat a block.
-* CSV: header `start,end,type` and optional `weekly` column (`true` declares a rest as an intended weekly rest).
+* CSV: header `start,end,type` and optional `weekly` and `ferry` columns (`weekly` = `true` declares a rest as an intended weekly rest).
+* Ferry/train interruptions (Art. 9(1)): flag work or availability that interrupts a rest on a ferry or
+  train with `"ferry": true` (JSON objects, compact `{"type": ..., "duration": ..., "ferry": true}`
+  entries, a third `"ferry"` element in `[type, duration, "ferry"]`, or a CSV `ferry` column). See below.
 
 Validation: zero-length activities and overlaps are errors; gaps are filled with rest and
 reported as warnings (or rejected with `--gaps error`); adjacent activities of the same type
@@ -95,7 +98,7 @@ print(rem.driving_left_hours, rem.driving_until_break_hours, rem.daily_rest_late
 `Report` also exposes `daily_periods`, `weekly_rests`, `weekly_driving_hours`,
 `compensations` and `to_dict()` for JSON output.
 
-## Rules implemented (v0.1.0)
+## Rules implemented (v0.2.0)
 
 | Rule | Article (Reg. 561/2006) | Annex III rows |
 |---|---|---|
@@ -110,11 +113,35 @@ print(rem.driving_left_hours, rem.driving_until_break_hours, rem.daily_rest_late
 | Compensation of a reduced weekly rest en bloc, attached to >= 9h rest, before end of the third following week | Art. 8(6b) 1st subpara, 8(7) | not categorised |
 | Two consecutive reduced weekly rests in international goods transport (`--international`) and their compensation before the next weekly rest | Art. 8(6) 3rd subpara, 8(6b) 2nd subpara | D22 |
 
+| Rest on a ferry or train interrupted at most twice by other activities, at most 1h in total (`ferry` flag) | Art. 9(1), Guidance Note 6 | as for the interrupted rest |
+
 `remaining()` returns: driving left now (minimum of daily / weekly / two-week allowance),
 daily driving so far and limit (9h or 10h), extensions left this week, weekly and two-week
 totals, driving until the next break and the break length needed (45 or 30 min), reduced
 daily rests left, latest start of the daily rest and of the weekly rest, and pending
 compensations.
+
+## Ferry and train interruptions (Art. 9(1))
+
+A driver who accompanies a vehicle on a ferry or train may take a regular daily rest or a reduced
+weekly rest and have it interrupted not more than twice by other activities (e.g. embarking or
+disembarking) not exceeding one hour in total, provided a sleeper cabin, bunk or couchette is available.
+Flag those activities with `ferry` (type `work` or `availability`; a flag on driving is ignored with
+a warning). Example: [`examples/ferry.json`](examples/ferry.json). The engine then folds the flagged
+activities into the surrounding rest block:
+
+* The interruption time is **not counted as rest** (Guidance Note 6: it must not reduce the rest), so
+  11h of rest plus a 40 min interruption needs an 11h40 block to count as a regular daily rest.
+* A third interruption, or one that would exceed one hour in total, stays an ordinary activity
+  and ends the block. Interruptions at the start/end of data or next to driving are not merged.
+* A merged block needs at least 3h of net rest (the shortest daily rest part); otherwise the
+  flagged activities stay ordinary.
+* The engine cannot verify bunk/cabin access. The flag is your declaration that the conditions
+  of Art. 9(1) are met, and a warning is added to the report for every merged block. For a regular
+  weekly rest the text of Art. 9(1) additionally requires a journey scheduled for 8h or more with a
+  sleeper cabin; this is also not verifiable and is flagged in the warning. Guidance Note 6 (as
+  published) says the derogation does not apply to weekly rests, which predates the current consolidated
+  text; this implementation follows the consolidated Regulation text.
 
 ## Legal sources (read for this version)
 
@@ -129,7 +156,9 @@ compensations.
   [02016R0403-20220523](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02016R0403-20220523));
   Annex III additionally defines the MI bands. (The older C(2011)3759 list is superseded.)
 * Commission [Guidance Note 7](https://transport.ec.europa.eu/transport-modes/road/social-provisions/driving-time-and-rest-periods/guidance-notes-implementation-community-rules-driving-times-and-rest-periods-professional-drivers_en)
-  "The meaning of 'each period of 24 hours'" (20 July 2021) for daily rest assessment.
+  "The meaning of 'each period of 24 hours'" (20 July 2021) for daily rest assessment, and
+  [Guidance Note 6](https://transport.ec.europa.eu/document/download/0084e7e3-abd9-4e0d-afc1-aa1dcd49621f_en?filename=guidance_6_en.pdf)
+  (time on a ferry or train with a bunk or couchette, Art. 9(1)).
 
 ## Assumptions
 
@@ -164,10 +193,10 @@ Where the text leaves room, the engine uses these documented choices:
     that runs to the end of the data is not classified. Periods still open at the end are
     reported as `ongoing` when a limit is already exceeded.
 
-## Limitations / out of scope (v0.1.0)
+## Limitations / out of scope (v0.2.0)
 
-Not implemented: multi-manning (Art. 8(5), Art. 7 4th subpara), ferry/train interruption
-(Art. 9), the 12-day derogation and other occasional passenger service rules (Art. 8(6a),
+Not implemented: multi-manning (Art. 8(5), Art. 7 4th subpara), Art. 9(2) travel time
+to a vehicle, the 12-day derogation and other occasional passenger service rules (Art. 8(6a),
 8(2a), Art. 7 3rd subpara), Art. 12 deviations, national exemptions (Art. 13), AETR, working
 time (Directive 2002/15/EC), place-of-rest rules (Art. 8(8), 8(8a)), the four-week condition
 for consecutive reduced weekly rests, a calendar-week check of "two weekly rests in any two
@@ -176,9 +205,9 @@ values are those of Annex III; national penalty schemes differ.
 
 ## Tested against
 
-* **37 hand-derived scenario fixtures** (`testdata/scenarios/`, derivations in
+* **41 hand-derived scenario fixtures** (`testdata/scenarios/`, derivations in
   [testdata/README.md](testdata/README.md)), including GN7 examples 2 and 3, Monday 00:00
-  boundaries and every severity band (plus band-boundary and input-validation unit tests): 112 tests pass.
+  boundaries and every severity band (plus band-boundary, ferry and input-validation unit tests): 677 tests pass.
 * **Generated multi-week schedules** (`examples/generate_schedule.py`, a planner written
   separately from the engine, shifts crossing Monday 00:00):
   * strict mode, 200 drivers x 8 weeks (1,743 driver-weeks, 90,679 activities): **0
@@ -195,6 +224,10 @@ values are those of Annex III; national penalty schemes differ.
   driver-weeks) analysed in 1.6 s without errors. The anonymisation puts activities on a
   30-minute grid, so the 5,418 infringements found are not meaningful compliance results;
   this run only shows the format path and robustness.
+
+* **Robustness:** `tests/test_fuzz.py` runs seeded random timelines (odd lengths, boundary
+  durations, ferry flags), corrupted JSON and CSV through the engine, `remaining()` and the CLI:
+  no crashes, only `ValidationError` / exit code 2 on bad input (550 cases).
 
 There are no official test vectors for Regulation 561/2006; results have not been compared
 with a certified analysis tool.

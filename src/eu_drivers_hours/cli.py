@@ -39,7 +39,7 @@ def _parser() -> argparse.ArgumentParser:
         epilog=(
             "Input: JSON (list of {start,end,type} or {'activities': [...]} or "
             "{'start': ..., 'sequence': [[type, '4h30m'], ...]}) or CSV with header "
-            "start,end,type[,weekly]. Types: driving, work, availability, rest (break). "
+            "start,end,type[,weekly][,ferry]. Types: driving, work, availability, rest (break). "
             "Timestamps are ISO 8601 with UTC offset. Exit codes: 0 ok, 1 infringements "
             "found (check), 2 invalid input."
         ),
