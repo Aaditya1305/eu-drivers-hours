@@ -1,0 +1,35 @@
+{
+  "id": "s48_trace2_late_split_break",
+  "title": "TRACE 2 example 3: six hours before the split break completes",
+  "legal_basis": ["Art. 6(1)", "Art. 7", "Annex III C3"],
+  "source": "https://transport.ec.europa.eu/system/files/2023-12/TRACE_II_Driving-Resting_Times_Enforcement_Guidance.pdf#page=44",
+  "derivation": "TRACE 2 section 2.2.7, example 3. The first 30-minute break starts a split; the next 15 minutes does not complete it. After 1h + 2h + 3h of driving, the next 30-minute break completes the split. Six hours reaches the C3 band. The remaining 3h30 of driving ends at daily rest. The 9h30 daily total uses one driving-time extension. The diagram leaves the boundary rest durations unspecified; this fixture uses 48h before and 11h after.",
+  "options": {},
+  "now": null,
+  "input": {
+    "start": "2025-01-04T00:00:00Z",
+    "sequence": [
+      ["rest", "48h"],
+      ["driving", "1h"],
+      ["rest", "30m"],
+      ["driving", "2h"],
+      ["rest", "15m"],
+      ["driving", "3h"],
+      ["rest", "30m"],
+      ["driving", "2h"],
+      ["rest", "15m"],
+      ["driving", "1h30m"],
+      ["rest", "11h"]
+    ]
+  },
+  "expected": {
+    "infringements": [
+      {
+        "rule": "break",
+        "annex_iii": "C3",
+        "severity": "VSI",
+        "measured_hours": 6.0
+      }
+    ]
+  }
+}
