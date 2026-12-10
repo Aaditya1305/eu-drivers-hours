@@ -40,8 +40,9 @@ def _parser() -> argparse.ArgumentParser:
             "Input: JSON (list of {start,end,type} or {'activities': [...]} or "
             "{'start': ..., 'sequence': [[type, '4h30m'], ...]}) or CSV with header "
             "start,end,type[,weekly][,ferry]. Types: driving, work, availability, rest (break). "
-            "Timestamps are ISO 8601 with UTC offset. Exit codes: 0 ok, 1 infringements "
-            "found (check), 2 invalid input."
+            "Timestamps are ISO 8601 with UTC offset (years 1900-8999). Exit codes: 0 ok, "
+            "1 infringements found (check), 2 invalid input or unreadable file, "
+            "3 internal error (a bug), 130 interrupted."
         ),
     )
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -88,18 +89,43 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    """Run the CLI and return the exit code: 0 ok, 1 infringements, 2 bad input, 3 bug."""
     args = _parser().parse_args(argv)
+    try:
+        return _run(args)
+    except ValidationError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except OSError as exc:
+        print(f"error: {exc.strerror or exc}: {exc.filename or args.file}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        print("interrupted", file=sys.stderr)
+        return 130
+    except Exception as exc:
+        print(
+            f"internal error: {type(exc).__name__}: {exc}\n"
+            "This is a bug in eu-drivers-hours; please report it with the input file at "
+            "https://github.com/Xeltic69/eu-drivers-hours/issues",
+            file=sys.stderr,
+        )
+        return 3
+
+
+def _run(args: argparse.Namespace) -> int:
     opts = Options(
         international_goods=args.international,
         gap_policy=args.gaps,
         multi_manning=args.multi_manning,
     )
-    try:
-        tl = normalise(load_file(args.file), opts.gap_policy)
-        now = parse_time(args.now) if getattr(args, "now", None) else None
-    except (ValidationError, OSError, json.JSONDecodeError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
+    tl = normalise(load_file(args.file), opts.gap_policy)
+    if getattr(args, "now", None):
+        try:
+            now = parse_time(args.now)
+        except ValidationError as exc:
+            raise ValidationError(f"--now: {exc}") from None
+    else:
+        now = None
     out = sys.stdout
 
     if args.command == "validate":

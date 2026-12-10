@@ -10,7 +10,7 @@ class (MSI / VSI / SI / MI per Annex III of Directive 2006/22/EC). A `remaining(
 tells you how much driving is left today, this week and this fortnight, and when the next
 break and rests are due. No runtime dependencies; Python 3.10+.
 
-**Status: alpha (v0.3.0).**
+**Status: alpha (v0.3.1).**
 
 > **Not legal advice.** This is an automated reading of the legal texts with documented
 > assumptions. It can be wrong. Only the competent enforcement authorities and courts decide
@@ -54,7 +54,9 @@ Period 2025-01-04T00:00:00+00:00 - 2025-01-12T08:45:00+00:00: 2 infringement(s)
   [ MI] D4   Art. 8(2)              2025-01-09 02:15 - 2025-01-10 02:15  measured 8h00 limit 9h00  Insufficient daily rest (less than 9h)
 ```
 
-Exit codes: `0` no infringement, `1` infringements found (`check`), `2` invalid input.
+Exit codes: `0` no infringement, `1` infringements found (`check`), `2` invalid input or
+unreadable file (one `error:` line on stderr, with the activity number or CSV line), `3`
+internal error (a bug: please report it with the input), `130` interrupted.
 Options: `--international` (allow two consecutive reduced weekly rests, Art. 8(6) 3rd
 subparagraph), `--multi-manning` (daily rest of 9h within 30h, Art. 8(5)), `--gaps error` (reject gaps instead of treating them as rest),
 `--details` (print daily periods and weekly rests).
@@ -76,6 +78,16 @@ UTC. Activity types: `driving`, `work` (other work), `availability`, `rest` (ali
 Validation: zero-length activities and overlaps are errors; gaps are filled with rest and
 reported as warnings (or rejected with `--gaps error`); adjacent activities of the same type
 are merged.
+
+Input limits (tool limits, not legal values; they keep date arithmetic in range and bound
+time and memory on hostile input): timestamps from 1900-01-01 to before 9000-01-01 UTC; a
+timeline and any single duration at most 100 years (36,525 days); durations must be
+positive and finite (`NaN`/`Infinity` are rejected); a compact `sequence` expands to at most
+1,000,000 entries with `repeat` blocks nested at most 32 deep; files must be UTF-8 (a BOM
+is accepted). Library callers get the same checks in `normalise()`: datetimes must be
+timezone-aware and are converted to UTC, and `kind` may be a `Kind` or one of the type
+strings. Every input problem raises `ValidationError` (a `ValueError`), including invalid
+JSON.
 
 `examples/convert_card_activity.py` converts decoded driver-card activity records
 (`EF Driver_Activity_Data` as JSON, e.g. from tachograph-go) into this format.
@@ -238,7 +250,7 @@ values are those of Annex III; national penalty schemes differ.
 * **45 hand-derived scenario fixtures** (`testdata/scenarios/`, derivations in
   [testdata/README.md](testdata/README.md)), including GN7 examples 2 and 3, Monday 00:00
   boundaries, every severity band, multi-manning (s44-s46) and the four-week condition (s47),
-  plus band-boundary, ferry, multi-manning and input-validation unit tests: 700 tests pass.
+  plus band-boundary, ferry, multi-manning and input-validation unit tests: 740 tests pass.
 * **Generated multi-week schedules** (`examples/generate_schedule.py`, a planner written
   separately from the engine, shifts crossing Monday 00:00):
   * strict mode, 200 drivers x 8 weeks (1,743 driver-weeks, 90,679 activities): **0
@@ -260,8 +272,18 @@ values are those of Annex III; national penalty schemes differ.
 
 * **Robustness:** `tests/test_fuzz.py` runs seeded random timelines (odd lengths, boundary
   durations, ferry flags; all four combinations of `international_goods` and `multi_manning`),
-  corrupted JSON and CSV through the engine, `remaining()` and the CLI:
-  no crashes, only `ValidationError` / exit code 2 on bad input (550 cases).
+  corrupted JSON and CSV through the engine, `remaining()` and the CLI (550 cases).
+  `tests/test_robustness.py` adds property tests with
+  [Hypothesis](https://hypothesis.readthedocs.io/) (arbitrary JSON values, arbitrary text as
+  JSON and CSV, arbitrary bytes as input files, timestamps, durations, library activities
+  with any offset between 1899 and 9000) and a corpus of 26 hostile files run through
+  `check`, `remaining` and `validate`. Before v0.3.1 these inputs crashed with a traceback:
+  NaN/Infinity/huge durations, timestamps near year 1 or 9999, deeply nested JSON, huge
+  integers, non-UTF-8 files, NUL bytes, oversized or carriage-return-separated CSV fields,
+  durations that round to zero, and a `repeat` of 10^9 (memory exhaustion). Now: no
+  traceback, only `ValidationError` / exit code 2. A local run with
+  `HYPOTHESIS_PROFILE=deep` (5,000 examples per property, 30,000 in total) found nothing
+  further.
 
 There are no official test vectors for Regulation 561/2006; results have not been compared
 with a certified analysis tool.

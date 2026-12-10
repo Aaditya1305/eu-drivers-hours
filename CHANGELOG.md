@@ -3,6 +3,42 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow semantic versioning.
 
+## [0.3.1] - 2026-12-10
+
+### Fixed
+- Hostile or malformed input no longer crashes with a traceback; every case found by the new
+  property tests now raises `ValidationError` (CLI exit code 2): `NaN`/`Infinity` and huge
+  durations (`ValueError`/`OverflowError`), timestamps whose UTC conversion or week arithmetic
+  leaves Python's date range (e.g. `0001-01-01T00:00:00+05:00`, `9999-12-31T20:00:00Z`),
+  deeply nested JSON (`RecursionError`), integers over Python's digit limit, non-UTF-8 files
+  (`UnicodeDecodeError`), CSV with NUL bytes, oversized fields or a lone carriage return
+  (`csv.Error`), durations that round to zero, and `{"repeat": 1000000000, ...}` (memory
+  exhaustion).
+- CSV is read with `newline=""` as the `csv` module documentation requires, so carriage-return
+  line ends work.
+- `normalise()` checks activities built in code: naive datetimes and non-datetime values are
+  rejected, aware datetimes in other offsets are converted to UTC (week boundaries were
+  already computed in UTC, but timestamps were reported in the caller's offset), and `kind`
+  may be given as a string.
+- `remaining()` rejects a naive `now` and a `now` at or before the first activity with a clear
+  message (previously "no activities" or a local-time reading).
+
+### Changed
+- Input limits (documented in the README): timestamps 1900-01-01 to before 9000-01-01 UTC,
+  timelines and single durations at most 100 years, compact sequences at most 1,000,000
+  entries and 32 nested `repeat` levels. Durations must be positive (previously a negative
+  sequence duration failed later as "no positive duration").
+- `load_json()` raises `ValidationError` for invalid JSON (previously `json.JSONDecodeError`;
+  both are `ValueError`s).
+- Error messages name the location (`activity #3:`, `sequence entry #2:`, `CSV line 5:`,
+  `--now:`) and truncate long input values to 80 characters.
+- CLI exit codes: `3` for an internal error (a bug, reported in one line with a link to the
+  issue tracker) and `130` on Ctrl+C, instead of a traceback.
+
+### Added
+- `tests/test_robustness.py`: Hypothesis property tests and a 26-file hostile-input corpus
+  (`hypothesis` added to the `dev` extra). `HYPOTHESIS_PROFILE=deep` runs a long search.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added

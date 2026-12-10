@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
@@ -51,6 +52,41 @@ _ALIASES: dict[str, Kind] = {
 
 class ValidationError(ValueError):
     """Raised when an activity timeline is invalid."""
+
+
+# Input limits. They are tool limits (not legal values): they keep every date computation
+# inside Python's datetime range and bound memory/time on hostile input.
+MIN_TIME = datetime(1900, 1, 1, tzinfo=timezone.utc)
+"""Earliest accepted timestamp (inclusive)."""
+MAX_TIME = datetime(9000, 1, 1, tzinfo=timezone.utc)
+"""Latest accepted timestamp (exclusive)."""
+MAX_SPAN = timedelta(days=36525)
+"""Longest accepted timeline and longest single duration (100 years)."""
+MAX_SEQUENCE_ENTRIES = 1_000_000
+"""Most entries a compact ``sequence`` may expand to (``repeat`` included)."""
+MAX_NESTING = 32
+"""Deepest accepted nesting of ``repeat`` blocks."""
+_SHOW = 80
+
+
+def _short(value: Any) -> str:
+    """``repr`` of an input value, truncated so error messages stay readable."""
+    text = repr(value)
+    return text if len(text) <= _SHOW else text[: _SHOW - 3] + "..."
+
+
+def _context(where: str, exc: ValidationError) -> ValidationError:
+    """Prefix a validation error with its location (activity index, CSV line)."""
+    return ValidationError(f"{where}: {exc}")
+
+
+def _check_range(dt: datetime, what: str) -> datetime:
+    if not MIN_TIME <= dt < MAX_TIME:
+        raise ValidationError(
+            f"{what} {dt.isoformat()} is outside the supported range "
+            f"{MIN_TIME.year}-01-01 to {MAX_TIME.year}-01-01 (UTC)"
+        )
+    return dt
 
 
 @dataclass(frozen=True)
@@ -97,160 +133,250 @@ class Timeline:
         return self.activities[-1].end
 
 
-def parse_kind(value: str) -> Kind:
+def parse_kind(value: Any) -> Kind:
+    if isinstance(value, Kind):
+        return value
+    if not isinstance(value, str):
+        raise ValidationError(f"activity type must be a string, got {_short(value)}")
     key = value.strip().lower()
     if key not in _ALIASES:
-        raise ValidationError(f"unknown activity type {value!r}")
+        raise ValidationError(f"unknown activity type {_short(value)}")
     return _ALIASES[key]
 
 
-def parse_time(value: str) -> datetime:
-    """Parse an ISO 8601 timestamp; it must carry a UTC offset ('Z' or '+hh:mm')."""
+def parse_time(value: Any) -> datetime:
+    """Parse an ISO 8601 timestamp; it must carry a UTC offset ('Z' or '+hh:mm').
+
+    The result is in UTC and must lie in ``[MIN_TIME, MAX_TIME)``.
+    """
+    if not isinstance(value, str):
+        raise ValidationError(f"timestamp must be an ISO 8601 string, got {_short(value)}")
     text = value.strip()
     if text.endswith(("Z", "z")):
         text = text[:-1] + "+00:00"
     try:
         dt = datetime.fromisoformat(text)
     except ValueError as exc:
-        raise ValidationError(f"invalid timestamp {value!r}") from exc
+        raise ValidationError(f"invalid timestamp {_short(value)}") from exc
     if dt.tzinfo is None:
-        raise ValidationError(f"timestamp {value!r} has no UTC offset; use e.g. 'Z'")
-    return dt.astimezone(timezone.utc)
+        raise ValidationError(f"timestamp {_short(value)} has no UTC offset; use e.g. 'Z'")
+    try:
+        utc = dt.astimezone(timezone.utc)
+    except OverflowError as exc:
+        raise ValidationError(f"timestamp {_short(value)} is out of range") from exc
+    return _check_range(utc, "timestamp")
 
 
 _DUR = re.compile(r"^\s*(?:(\d+(?:\.\d+)?)h)?\s*(?:(\d+(?:\.\d+)?)m(?:in)?)?\s*$")
 
 
 def parse_duration(value: str | int | float) -> timedelta:
-    """Parse '4h30m', '45m', '11h' or a number of minutes."""
+    """Parse '4h30m', '45m', '11h' or a number of minutes.
+
+    The duration must be positive, finite and at most ``MAX_SPAN``.
+    """
     if isinstance(value, (int, float)) and not isinstance(value, bool):
-        return timedelta(minutes=value)
-    if not isinstance(value, str):
-        raise ValidationError(f"invalid duration {value!r}")
-    m = _DUR.match(value)
-    if not m or not (m.group(1) or m.group(2)):
-        raise ValidationError(f"invalid duration {value!r}")
-    hours = float(m.group(1) or 0)
-    minutes = float(m.group(2) or 0)
-    return timedelta(hours=hours, minutes=minutes)
+        minutes = float(value)
+    elif isinstance(value, str):
+        m = _DUR.match(value)
+        if not m or not (m.group(1) or m.group(2)):
+            raise ValidationError(f"invalid duration {_short(value)}")
+        minutes = float(m.group(1) or 0) * 60 + float(m.group(2) or 0)
+    else:
+        raise ValidationError(f"invalid duration {_short(value)}")
+    if not math.isfinite(minutes):
+        raise ValidationError(f"duration must be a finite number, got {_short(value)}")
+    if minutes <= 0:
+        raise ValidationError(f"duration must be positive, got {_short(value)}")
+    if minutes > MAX_SPAN.total_seconds() / 60:
+        raise ValidationError(
+            f"duration {_short(value)} is longer than the supported maximum of {MAX_SPAN.days} days"
+        )
+    result = timedelta(minutes=minutes)
+    if result <= timedelta(0):
+        raise ValidationError(f"duration {_short(value)} rounds to zero")
+    return result
 
 
 def _flag(item: dict[str, Any], name: str) -> bool:
     """Read an optional boolean flag from a JSON object; non-booleans are rejected."""
     value = item.get(name, False)
     if not isinstance(value, bool):
-        raise ValidationError(f"'{name}' must be true or false, got {value!r}")
+        raise ValidationError(f"'{name}' must be true or false, got {_short(value)}")
     return value
 
 
 def _activity_from_dict(item: Any) -> Activity:
     if not isinstance(item, dict):
         raise ValidationError(
-            f"activity {item!r} must be an object with 'start', 'end' and 'type' "
+            f"activity {_short(item)} must be an object with 'start', 'end' and 'type' "
             "(a list of [type, duration] pairs needs the form {'start': ..., 'sequence': [...]})"
         )
     try:
-        start = parse_time(str(item["start"]))
-        end = parse_time(str(item["end"]))
-        kind = parse_kind(str(item["type"]))
+        start = parse_time(item["start"])
+        end = parse_time(item["end"])
+        kind = parse_kind(item["type"])
     except KeyError as exc:
-        raise ValidationError(f"activity {item!r} is missing field {exc}") from exc
+        raise ValidationError(f"activity {_short(item)} is missing field {exc}") from exc
     return Activity(start, end, kind, _flag(item, "weekly"), _flag(item, "ferry"))
 
 
 def activities_from_sequence(start: str, sequence: Sequence[Any]) -> list[Activity]:
     """Expand a compact sequence ``[[type, duration], ...]`` starting at ``start``."""
-    t = parse_time(start)
+    try:
+        t = parse_time(start)
+    except ValidationError as exc:
+        raise _context("sequence start", exc) from None
     out: list[Activity] = []
-    for entry in _expand(sequence):
-        if isinstance(entry, dict):
-            if "type" not in entry or "duration" not in entry:
-                raise ValidationError(f"sequence entry {entry!r} needs 'type' and 'duration'")
-            kind = parse_kind(str(entry["type"]))
-            dur = parse_duration(entry["duration"])
-            weekly = _flag(entry, "weekly")
-            ferry = _flag(entry, "ferry")
-        elif not isinstance(entry, (list, tuple)) or len(entry) < 2:
-            raise ValidationError(f"sequence entry {entry!r} must be [type, duration] or an object")
-        else:
-            kind = parse_kind(str(entry[0]))
-            dur = parse_duration(entry[1])
-            flags = entry[2:]
-            weekly = "weekly" in flags
-            ferry = "ferry" in flags
-        out.append(Activity(t, t + dur, kind, weekly, ferry))
-        t += dur
+    for n, entry in enumerate(_expand(sequence)):
+        try:
+            if isinstance(entry, dict):
+                if "type" not in entry or "duration" not in entry:
+                    raise ValidationError(
+                        f"sequence entry {_short(entry)} needs 'type' and 'duration'"
+                    )
+                kind = parse_kind(entry["type"])
+                dur = parse_duration(entry["duration"])
+                weekly = _flag(entry, "weekly")
+                ferry = _flag(entry, "ferry")
+            elif not isinstance(entry, (list, tuple)) or len(entry) < 2:
+                raise ValidationError(
+                    f"sequence entry {_short(entry)} must be [type, duration] or an object"
+                )
+            else:
+                kind = parse_kind(entry[0])
+                dur = parse_duration(entry[1])
+                flags = entry[2:]
+                weekly = "weekly" in flags
+                ferry = "ferry" in flags
+            end = _check_range(t + dur, "sequence reaches")
+        except ValidationError as exc:
+            raise _context(f"sequence entry #{n + 1}", exc) from None
+        out.append(Activity(t, end, kind, weekly, ferry))
+        t = end
     return out
 
 
-def _expand(sequence: Sequence[Any]) -> list[Any]:
-    """Expand ``{"repeat": n, "sequence": [...]}`` entries (nesting allowed)."""
+def _expand(sequence: Sequence[Any], depth: int = 0) -> list[Any]:
+    """Expand ``{"repeat": n, "sequence": [...]}`` entries (nesting allowed).
+
+    At most ``MAX_NESTING`` levels and ``MAX_SEQUENCE_ENTRIES`` expanded entries.
+    """
     if not isinstance(sequence, (list, tuple)):
         raise ValidationError("'sequence' must be a list")
+    if depth > MAX_NESTING:
+        raise ValidationError(f"'repeat' blocks are nested more than {MAX_NESTING} levels deep")
     out: list[Any] = []
     for entry in sequence:
         if isinstance(entry, dict) and "repeat" in entry:
             count = entry["repeat"]
             if not isinstance(count, int) or isinstance(count, bool) or count < 0:
-                raise ValidationError(f"'repeat' must be a non-negative integer, got {count!r}")
-            inner = _expand(entry.get("sequence", []))
+                raise ValidationError(
+                    f"'repeat' must be a non-negative integer, got {_short(count)}"
+                )
+            inner = _expand(entry.get("sequence", []), depth + 1)
+            if len(out) + len(inner) * count > MAX_SEQUENCE_ENTRIES:
+                raise ValidationError(
+                    f"sequence expands to more than {MAX_SEQUENCE_ENTRIES:,} entries"
+                )
             out.extend(inner * count)
         else:
             out.append(entry)
+            if len(out) > MAX_SEQUENCE_ENTRIES:
+                raise ValidationError(
+                    f"sequence expands to more than {MAX_SEQUENCE_ENTRIES:,} entries"
+                )
     return out
 
 
 def activities_from_obj(obj: Any) -> list[Activity]:
     """Build activities from decoded JSON (see README for the accepted shapes)."""
     if isinstance(obj, list):
-        return [_activity_from_dict(x) for x in obj]
+        return _activities_from_list(obj)
     if isinstance(obj, dict):
         if "sequence" in obj:
             if "start" not in obj:
                 raise ValidationError("a 'sequence' needs a 'start' timestamp")
-            return activities_from_sequence(str(obj["start"]), obj["sequence"])
+            return activities_from_sequence(obj["start"], obj["sequence"])
         if "activities" in obj:
             if not isinstance(obj["activities"], list):
                 raise ValidationError("'activities' must be a list")
-            return [_activity_from_dict(x) for x in obj["activities"]]
+            return _activities_from_list(obj["activities"])
     raise ValidationError(
         "JSON must be a list of activities or an object with 'activities' or 'sequence'"
     )
 
 
+def _activities_from_list(items: list[Any]) -> list[Activity]:
+    out = []
+    for n, item in enumerate(items):
+        try:
+            out.append(_activity_from_dict(item))
+        except ValidationError as exc:
+            raise _context(f"activity #{n + 1}", exc) from None
+    return out
+
+
+def _reject_constant(name: str) -> Any:
+    raise ValidationError(f"invalid JSON: {name} is not a valid JSON number")
+
+
 def load_json(text: str) -> list[Activity]:
-    return activities_from_obj(json.loads(text))
+    """Parse activities from JSON text; every input problem raises ``ValidationError``."""
+    try:
+        obj = json.loads(text, parse_constant=_reject_constant)
+    except ValidationError:
+        raise
+    except RecursionError:
+        raise ValidationError("invalid JSON: nested too deeply") from None
+    except ValueError as exc:  # JSONDecodeError, integer string conversion limit
+        raise ValidationError(f"invalid JSON: {exc}") from None
+    return activities_from_obj(obj)
 
 
 def load_csv(text: str) -> list[Activity]:
     """CSV with header ``start,end,type`` and optional ``weekly`` and ``ferry`` columns."""
-    reader = csv.DictReader(io.StringIO(text))
-    if reader.fieldnames is None or not {"start", "end", "type"} <= {
-        f.strip() for f in reader.fieldnames
-    }:
-        raise ValidationError("CSV needs a header with columns start,end,type")
+    # newline="" lets the csv module handle all line ends itself (csv module docs)
+    reader = csv.DictReader(io.StringIO(text, newline=""))
     out = []
-    for row in reader:
-        row = {k.strip(): (v or "").strip() for k, v in row.items() if k}
-        if not any(row.values()):
-            continue
-        weekly = row.get("weekly", "").lower() in {"1", "true", "yes", "y"}
-        ferry = row.get("ferry", "").lower() in {"1", "true", "yes", "y"}
-        out.append(
-            Activity(
-                parse_time(row["start"]),
-                parse_time(row["end"]),
-                parse_kind(row["type"]),
-                weekly,
-                ferry,
-            )
-        )
+    try:
+        if reader.fieldnames is None or not {"start", "end", "type"} <= {
+            f.strip() for f in reader.fieldnames
+        }:
+            raise ValidationError("CSV needs a header with columns start,end,type")
+        for row in reader:
+            row = {k.strip(): (v or "").strip() for k, v in row.items() if k}
+            if not any(row.values()):
+                continue
+            weekly = row.get("weekly", "").lower() in {"1", "true", "yes", "y"}
+            ferry = row.get("ferry", "").lower() in {"1", "true", "yes", "y"}
+            try:
+                out.append(
+                    Activity(
+                        parse_time(row["start"]),
+                        parse_time(row["end"]),
+                        parse_kind(row["type"]),
+                        weekly,
+                        ferry,
+                    )
+                )
+            except ValidationError as exc:
+                raise _context(f"CSV line {reader.line_num}", exc) from None
+    except csv.Error as exc:
+        raise ValidationError(f"invalid CSV after line {reader.line_num}: {exc}") from None
     return out
 
 
 def load_file(path: str | Path) -> list[Activity]:
+    """Load a ``.csv`` or JSON file. Undecodable text raises ``ValidationError``."""
     p = Path(path)
-    text = p.read_text(encoding="utf-8-sig")
+    data = p.read_bytes()
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValidationError(
+            f"{p.name} is not UTF-8 text (byte {exc.start}: {exc.reason})"
+        ) from None
     if p.suffix.lower() == ".csv":
         return load_csv(text)
     return load_json(text)
@@ -266,7 +392,7 @@ def normalise(activities: Iterable[Activity], gap_policy: str = "rest") -> Timel
     """
     if gap_policy not in {"rest", "error"}:
         raise ValueError("gap_policy must be 'rest' or 'error'")
-    items = sorted(activities, key=lambda a: (a.start, a.end))
+    items = sorted((_checked(a) for a in activities), key=lambda a: (a.start, a.end))
     if not items:
         raise ValidationError("no activities")
     warnings: list[str] = []
@@ -312,4 +438,38 @@ def normalise(activities: Iterable[Activity], gap_policy: str = "rest") -> Timel
                 out[-1] = Activity(prev.start, a.end, a.kind, prev.weekly or a.weekly, a.ferry)
                 continue
         out.append(a)
+    if out[-1].end - out[0].start > MAX_SPAN:
+        raise ValidationError(
+            f"timeline {out[0].start.isoformat()} - {out[-1].end.isoformat()} spans more "
+            f"than the supported maximum of {MAX_SPAN.days} days"
+        )
     return Timeline(out, warnings)
+
+
+def _checked(a: Any) -> Activity:
+    """Validate an ``Activity`` built by library code: aware datetimes in range, UTC."""
+    if not isinstance(a, Activity):
+        raise ValidationError(f"expected an Activity, got {_short(a)}")
+    times = []
+    for name, dt in (("start", a.start), ("end", a.end)):
+        if not isinstance(dt, datetime):
+            raise ValidationError(f"activity {name} must be a datetime, got {_short(dt)}")
+        if dt.tzinfo is None or dt.utcoffset() is None:
+            raise ValidationError(
+                f"activity {name} {dt.isoformat()} is naive; use a timezone-aware datetime"
+            )
+        try:
+            utc = dt.astimezone(timezone.utc)
+        except OverflowError:
+            raise ValidationError(f"activity {name} {dt.isoformat()} is out of range") from None
+        times.append(_check_range(utc, f"activity {name}"))
+    kind = parse_kind(a.kind)
+    if (
+        a.kind is kind
+        and a.start.tzinfo is timezone.utc
+        and a.end.tzinfo is timezone.utc
+        and type(a.start) is datetime
+        and type(a.end) is datetime
+    ):
+        return a
+    return replace(a, start=times[0], end=times[1], kind=kind)

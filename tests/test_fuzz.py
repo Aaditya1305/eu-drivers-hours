@@ -121,7 +121,7 @@ def test_malformed_json_gives_validation_error_only(seed: int) -> None:
         acts = load_json(json.dumps(obj))
         if acts:
             analyze(acts)
-    except (ValidationError, OverflowError):
+    except ValidationError:
         pass
 
 
@@ -142,7 +142,7 @@ def test_malformed_csv_gives_validation_error_only(seed: int) -> None:
         acts = load_csv("\n".join(rows))
         if acts:
             analyze(acts)
-    except (ValidationError, OverflowError):
+    except ValidationError:
         pass
 
 

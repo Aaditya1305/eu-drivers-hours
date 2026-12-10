@@ -14,7 +14,7 @@ from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from .model import Activity, Kind, Timeline, normalise
+from .model import Activity, Kind, Timeline, ValidationError, normalise
 from .severity import classify
 
 HOUR = 3600
@@ -826,7 +826,17 @@ def remaining(
     tl = activities if isinstance(activities, Timeline) else normalise(activities, opts.gap_policy)
     acts = list(tl.activities)
     if now is not None:
-        now = now.astimezone(timezone.utc)
+        if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
+            raise ValidationError(f"'now' must be a timezone-aware datetime, got {now!r}")
+        try:
+            now = now.astimezone(timezone.utc)
+        except OverflowError:
+            raise ValidationError(f"'now' ({now.isoformat()}) is out of range") from None
+        if now <= tl.start:
+            raise ValidationError(
+                f"'now' ({now.isoformat()}) must be after the first activity "
+                f"({tl.start.isoformat()})"
+            )
         if now > tl.end:
             acts.append(Activity(tl.end, now, Kind.REST))
         elif now < tl.end:
