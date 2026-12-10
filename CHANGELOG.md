@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow semantic versioning.
+
+## [0.1.0] - 2026-12-10
+
+### Added
+- Rule engine for Regulation (EC) No 561/2006 as amended by (EU) 2020/1054: daily, weekly and
+  two-week driving (Art. 6), breaks incl. 15 + 30 split (Art. 7), daily rest incl. reduced and
+  3h + 9h split with the 24-hour period method of Commission Guidance Note 7 (Art. 8(2), 8(4)),
+  weekly rest, six 24-hour periods, compensation, two consecutive reduced weekly rests for
+  international goods transport (Art. 8(6), 8(6b), 8(7)).
+- Severity classification (MSI/VSI/SI/MI) per Annex III to Directive 2006/22/EC as replaced by
+  Delegated Directive (EU) 2024/846.
+- `remaining()` helper: driving left today / this week / this fortnight, next break, latest
+  daily and weekly rest start, pending compensations.
+- JSON and CSV input with validation (overlaps, gaps, zero-length activities).
+- CLI `eu-drivers-hours check|remaining|validate` with text and JSON output.
+- 37 hand-derived JSON scenario fixtures, schedule generator and real-world check scripts,
+  converter for decoded driver-card activity records.

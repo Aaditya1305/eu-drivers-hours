@@ -1,0 +1,210 @@
+# eu-drivers-hours
+
+[![CI](https://github.com/Xeltic69/eu-drivers-hours/actions/workflows/ci.yml/badge.svg)](https://github.com/Xeltic69/eu-drivers-hours/actions/workflows/ci.yml)
+
+A Python library and CLI that checks a truck or bus driver's activity timeline (driving,
+other work, availability, break/rest) against the EU drivers' hours rules of
+**Regulation (EC) No 561/2006 as amended by the Mobility Package (Regulation (EU) 2020/1054)**.
+It reports each infringement with the article, period, measured value, limit and severity
+class (MSI / VSI / SI / MI per Annex III of Directive 2006/22/EC). A `remaining()` helper
+tells you how much driving is left today, this week and this fortnight, and when the next
+break and rests are due. No runtime dependencies; Python 3.10+.
+
+**Status: alpha (v0.1.0).**
+
+> **Not legal advice.** This is an automated reading of the legal texts with documented
+> assumptions. It can be wrong. Only the competent enforcement authorities and courts decide
+> whether an infringement occurred. Do not rely on it as your only compliance control.
+
+## Why this exists / what exists already
+
+Tachograph data is easy to parse with open-source tools, but there is no maintained
+open-source *rule engine* that turns activities into infringements:
+
+* Parsers only (no rule checking): [traconiq/tachoparser](https://github.com/traconiq/tachoparser),
+  [way-platform/tachograph-go](https://github.com/way-platform/tachograph-go),
+  [jugglingcats/tachograph-reader](https://github.com/jugglingcats/tachograph-reader),
+  [baekgaard/readesm](https://github.com/baekgaard/readesm).
+* Earlier rule attempts, unmaintained: [Axxiss/driving-time](https://github.com/Axxiss/driving-time)
+  (last push 2014), [drivtime on PyPI](https://pypi.org/project/drivtime/) (v0.0.3).
+* Rule checks are otherwise bundled in commercial tachograph analysis and fleet software.
+
+This project is the missing middle piece: feed it activities (from a parser, a telematics
+feed or a planner) and get infringements and remaining time back. The scenario fixtures in
+[`testdata/`](testdata/) are plain JSON so other implementations can reuse them.
+
+## Install
+
+```bash
+pip install git+https://github.com/Xeltic69/eu-drivers-hours
+```
+
+## Quickstart (CLI)
+
+```bash
+eu-drivers-hours check examples/week.json
+eu-drivers-hours check examples/week.json --format json --min-severity SI
+eu-drivers-hours remaining examples/day.csv --now 2025-01-06T18:00:00Z
+eu-drivers-hours validate examples/day.csv
+```
+
+```text
+Period 2025-01-04T00:00:00+00:00 - 2025-01-12T08:45:00+00:00: 2 infringement(s)
+  [ SI] C2   Art. 7                 2025-01-08 06:00 - 2025-01-08 11:00  measured 5h00 limit 4h30  Driving period of 4h30 exceeded before a qualifying break
+  [ MI] D4   Art. 8(2)              2025-01-09 02:15 - 2025-01-10 02:15  measured 8h00 limit 9h00  Insufficient daily rest (less than 9h)
+```
+
+Exit codes: `0` no infringement, `1` infringements found (`check`), `2` invalid input.
+Options: `--international` (allow two consecutive reduced weekly rests, Art. 8(6) 3rd
+subparagraph), `--gaps error` (reject gaps instead of treating them as rest),
+`--details` (print daily periods and weekly rests).
+
+## Input formats
+
+All timestamps are ISO 8601 **with a UTC offset** (`Z` or `+01:00`); they are converted to
+UTC. Activity types: `driving`, `work` (other work), `availability`, `rest` (alias `break`).
+
+* JSON list: `[{"start": "...", "end": "...", "type": "driving"}, ...]`
+* JSON object: `{"activities": [...]}` (other keys are ignored)
+* Compact JSON: `{"start": "2025-01-06T00:00:00Z", "sequence": [["driving", "4h30m"], ["rest", "45m"], ...]}`;
+  `{"repeat": n, "sequence": [...]}` entries repeat a block.
+* CSV: header `start,end,type` and optional `weekly` column (`true` declares a rest as an intended weekly rest).
+
+Validation: zero-length activities and overlaps are errors; gaps are filled with rest and
+reported as warnings (or rejected with `--gaps error`); adjacent activities of the same type
+are merged.
+
+`examples/convert_card_activity.py` converts decoded driver-card activity records
+(`EF Driver_Activity_Data` as JSON, e.g. from tachograph-go) into this format.
+
+## Library usage
+
+```python
+from datetime import datetime, timezone
+from eu_drivers_hours import Options, analyze, load_file, remaining
+
+acts = load_file("examples/week.json")
+report = analyze(acts, Options(international_goods=False))
+for i in report.infringements:
+    print(i.article, i.annex_iii, i.severity, i.measured_hours, i.limit_hours, i.start, i.end)
+
+rem = remaining(acts, now=datetime(2025, 1, 12, 12, tzinfo=timezone.utc))
+print(rem.driving_left_hours, rem.driving_until_break_hours, rem.daily_rest_latest_start)
+```
+
+`Report` also exposes `daily_periods`, `weekly_rests`, `weekly_driving_hours`,
+`compensations` and `to_dict()` for JSON output.
+
+## Rules implemented (v0.1.0)
+
+| Rule | Article (Reg. 561/2006) | Annex III rows |
+|---|---|---|
+| Daily driving 9h, 10h at most twice per week | Art. 6(1) | B1-B8 |
+| Weekly driving 56h | Art. 6(2) | B9-B12 |
+| 90h in any two consecutive weeks | Art. 6(3) | B13-B16 |
+| Break of 45 min after 4h30 driving, or 15 + 30 min split | Art. 7 (1st, 2nd subpara) | C1-C3 |
+| Daily rest 11h within 24h; reduced 9h; split 3h + 9h | Art. 4(g), 8(2) | D1-D9 |
+| At most 3 reduced daily rests between weekly rests | Art. 8(4) | D1-D3 |
+| Weekly rest 45h / reduced 24h; reduced not twice in a row | Art. 4(h), 8(6) | D13-D18 |
+| Weekly rest at the latest after six 24h periods | Art. 8(6) 2nd subpara | D19-D21 |
+| Compensation of a reduced weekly rest en bloc, attached to >= 9h rest, before end of the third following week | Art. 8(6b) 1st subpara, 8(7) | not categorised |
+| Two consecutive reduced weekly rests in international goods transport (`--international`) and their compensation before the next weekly rest | Art. 8(6) 3rd subpara, 8(6b) 2nd subpara | D22 |
+
+`remaining()` returns: driving left now (minimum of daily / weekly / two-week allowance),
+daily driving so far and limit (9h or 10h), extensions left this week, weekly and two-week
+totals, driving until the next break and the break length needed (45 or 30 min), reduced
+daily rests left, latest start of the daily rest and of the weekly rest, and pending
+compensations.
+
+## Legal sources (read for this version)
+
+* Regulation (EC) No 561/2006, consolidated text of 31.12.2024 (CELEX
+  [02006R0561-20241231](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02006R0561-20241231)),
+  including Regulation (EU) 2020/1054 and (EU) 2024/1258.
+* Severity: Annex III to Directive 2006/22/EC as replaced by Commission Delegated Directive
+  (EU) 2024/846, consolidated text CELEX
+  [02006L0022-20240620](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02006L0022-20240620).
+  The MSI/VSI/SI levels match Annex I of Commission Regulation (EU) 2016/403 as amended by
+  Commission Implementing Regulation (EU) 2022/694 (CELEX
+  [02016R0403-20220523](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02016R0403-20220523));
+  Annex III additionally defines the MI bands. (The older C(2011)3759 list is superseded.)
+* Commission [Guidance Note 7](https://transport.ec.europa.eu/transport-modes/road/social-provisions/driving-time-and-rest-periods/guidance-notes-implementation-community-rules-driving-times-and-rest-periods-professional-drivers_en)
+  "The meaning of 'each period of 24 hours'" (20 July 2021) for daily rest assessment.
+
+## Assumptions
+
+Where the text leaves room, the engine uses these documented choices:
+
+1. **Time base.** Everything is UTC; a week is Monday 00:00 to Sunday 24:00 UTC (Art. 4(i);
+   tachographs record UTC).
+2. **Daily rest (GN7).** Each 24h period starts at the end of the previous qualifying daily or
+   weekly rest. The first rest with at least 9h inside the period qualifies (11h+ regular,
+   3h + 9h split, 9-11h reduced). If none qualifies, one infringement is reported for the
+   period, measured as the longest rest portion inside it, and the next period starts at its
+   end, or at the end of a rest that straddles that instant and reaches 9h in total (GN7).
+3. **Driving days without a qualifying rest** are separated at that straddling rest, otherwise
+   at the longest rest in the period (for the daily driving time of Art. 4(k)).
+4. **Extensions** (10h days) count in the week of the first driving of the daily period.
+5. **Insufficient daily rests** (not split) consume one of the three reductions of Art. 8(4).
+6. **Weekly rest detection.** A rest of 24h or more is a weekly rest; shorter rests are weekly
+   only if flagged (`"weekly": true`). A reduced weekly rest is allowed if the previous weekly
+   rest was not reduced (sequential reading of "any two consecutive weeks"); with
+   `--international`, two in a row are allowed.
+7. **Compensation** must be one block: credit is rest length minus 11h (rests under 24h) or
+   minus 45h (regular weekly rests); deadline is the end of the third week following the week
+   in which the reduced rest ends. A missing compensation is reported with severity `null`
+   because Annex III does not categorise it.
+8. **Two consecutive reduced weekly rests (international):** the next weekly rest must be at
+   least 45h plus both deficits ("preceded by" compensation), otherwise D22.
+9. **Breaks.** Other work and availability are not breaks (Art. 4(d)). The 15 min first part of
+   a split break only counts after driving has started in the driving period. The measured
+   value is the driving accumulated before the qualifying break.
+10. **Data edges.** A leading rest of 24h+ is taken as the previous weekly rest; otherwise
+    weekly-rest timing starts at the first weekly rest found. A trailing weekly rest under 45h
+    that runs to the end of the data is not classified. Periods still open at the end are
+    reported as `ongoing` when a limit is already exceeded.
+
+## Limitations / out of scope (v0.1.0)
+
+Not implemented: multi-manning (Art. 8(5), Art. 7 4th subpara), ferry/train interruption
+(Art. 9), the 12-day derogation and other occasional passenger service rules (Art. 8(6a),
+8(2a), Art. 7 3rd subpara), Art. 12 deviations, national exemptions (Art. 13), AETR, working
+time (Directive 2002/15/EC), place-of-rest rules (Art. 8(8), 8(8a)), the four-week condition
+for consecutive reduced weekly rests, a calendar-week check of "two weekly rests in any two
+consecutive weeks", out-of-scope driving, and parsing of tachograph files (.ddd). Severity
+values are those of Annex III; national penalty schemes differ.
+
+## Tested against
+
+* **37 hand-derived scenario fixtures** (`testdata/scenarios/`, derivations in
+  [testdata/README.md](testdata/README.md)), including GN7 examples 2 and 3, Monday 00:00
+  boundaries and every severity band (plus band-boundary unit tests): 98 tests pass.
+* **Generated multi-week schedules** (`examples/generate_schedule.py`, a planner written
+  separately from the engine, shifts crossing Monday 00:00):
+  * strict mode, 200 drivers x 8 weeks (1,743 driver-weeks, 90,679 activities): **0
+    infringements reported**, 3.6-12 s on a laptop;
+  * noisy mode with injected violations (200 drivers, 1,426 injections): detected within
+    30h of the injection: breaks 881/881, daily driving 284/299, daily rest 216/232, weekly
+    rest 8/10, weekly-rest interval 4/4. Spot-checked misses were generator artefacts
+    (e.g. an injected short rest followed within the same 24h period by a weekly rest, which
+    the law accepts; a weekly rest cut off by the end of data). Extra findings are mostly
+    knock-on effects (e.g. a long injected day pushes the next rest out of its 24h window).
+* **Public driver-card sample:** 17 anonymised `EF Driver_Activity_Data` records from the
+  test data of [way-platform/tachograph-go](https://github.com/way-platform/tachograph-go)
+  (MIT), converted with `examples/convert_card_activity.py`: 69,544 activities (~741
+  driver-weeks) analysed in 1.6 s without errors. The anonymisation puts activities on a
+  30-minute grid, so the 5,418 infringements found are not meaningful compliance results;
+  this run only shows the format path and robustness.
+
+There are no official test vectors for Regulation 561/2006; results have not been compared
+with a certified analysis tool.
+
+## Development
+
+```bash
+python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e .[dev]
+ruff check . && ruff format --check . && pytest
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Licence: [MIT](LICENSE).
